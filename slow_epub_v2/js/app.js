@@ -25,9 +25,16 @@
     let save_queue = Promise.resolve();
     let revision = 0;
     let importing_txt_files = false;
+    let importing_cover = false;
     let txt_selection_revision = 0;
     let preview_blob = null;
     let selected_sections = new Set();
+    let expanded_parent_id = null;
+    let batch_mode = false;
+    let book_dirty = false;
+    let draft_saved = false;
+    let book_transaction_busy = false;
+    let committed_book = null;
     let selected_categories = new Set();
     let home_render_version = 0;
     let settings = { categories: [], templates: [], preferences: {}, assets: [] };
@@ -229,7 +236,10 @@
 
     function set_save_status(message) {
         get_element("save_status").textContent = message;
-        get_element("editor_save_status").textContent = message;
+    }
+
+    function refresh_save_status() {
+        set_save_status(book_dirty ? (draft_saved ? "已暫存（未正式存檔）" : "尚未暫存") : "已存檔");
     }
 
     function schedule_save() {
@@ -238,54 +248,151 @@
         }
 
         preview_blob = null;
+        book_dirty = true;
+        draft_saved = false;
         revision += 1;
         current_book.updated_at = new Date().toISOString();
-        set_save_status("尚未暫存");
+        refresh_save_status();
         clearTimeout(save_timer);
         save_timer = setTimeout(() => {
             save_timer = null;
-            enqueue_save();
+            enqueue_save().catch(() => undefined);
         }, 550);
     }
 
     function enqueue_save() {
-        if (!current_book) {
+        if (!current_book || !book_dirty) {
             return save_queue;
         }
 
-        const book_snapshot = JSON.parse(JSON.stringify(current_book));
+        // Save only to drafts. The books store remains the cancellation baseline.
+        const draft = structuredClone({
+            id: current_book.id,
+            book: current_book,
+            editor: editor_draft ? {
+                section: editor_draft,
+                is_new: editor_is_new,
+                pending_split: editor_pending_split
+            } : null
+        });
         const saved_revision = revision;
-
         save_queue = save_queue.catch(() => undefined).then(async () => {
             try {
-                await storage.save_book(book_snapshot);
-
-                if (current_book?.id === book_snapshot.id && revision === saved_revision) {
-                    set_save_status("已暫存");
+                await storage.save_draft(draft);
+                if (current_book?.id === draft.id && revision === saved_revision) {
+                    draft_saved = true;
+                    refresh_save_status();
+                    if (editor_draft) {
+                        get_element("editor_save_status").textContent = "已暫存章節草稿";
+                    }
                 }
             } catch (error) {
-                console.error("儲存專案失敗：", error);
-                set_save_status("暫存失敗，請備份專案");
-                notify("本機暫存失敗。請立即匯出專案備份，避免資料遺失。");
+                console.error("暫存專案失敗：", error);
+                if (current_book?.id === draft.id && revision === saved_revision) {
+                    draft_saved = false;
+                    set_save_status("暫存失敗");
+                    if (editor_draft) {
+                        get_element("editor_save_status").textContent = "章節暫存失敗";
+                    }
+                }
+                notify("本機暫存失敗，請重試或下載專案備份。");
                 throw error;
             }
         });
-
         return save_queue;
     }
 
     async function flush_save() {
-        if (save_timer !== null) {
+        clearTimeout(save_timer);
+        save_timer = null;
+        if (book_dirty && !draft_saved) {
+            await enqueue_save();
+        } else {
+            await save_queue.catch(() => undefined);
+        }
+    }
+
+    // Freeze editing while a commit/discard/leave transaction drains queued writes.
+    async function with_book_transaction(callback) {
+        if (book_transaction_busy || !current_book) {
+            return;
+        }
+        book_transaction_busy = true;
+        get_element("book_view").inert = true;
+        try {
+            await callback();
+        } catch (error) {
+            console.error(error);
+            notify(`操作失敗：${error.message || error}`);
+        } finally {
+            book_transaction_busy = false;
+            get_element("book_view").inert = false;
+        }
+    }
+
+    function commit_current_book() {
+        return with_book_transaction(async () => {
+            if (!book_dirty) {
+                return;
+            }
+            if (importing_txt_files || importing_cover) {
+                throw new Error("請先完成檔案匯入");
+            }
             clearTimeout(save_timer);
             save_timer = null;
-            enqueue_save();
-        }
+            await save_queue.catch(() => undefined);
+            const snapshot = structuredClone(current_book);
+            try {
+                await storage.commit_book(snapshot);
+            } catch (error) {
+                // A failed commit must not discard a change made before the debounce fired.
+                if (!draft_saved) await enqueue_save().catch(() => undefined);
+                throw error;
+            }
+            committed_book = snapshot;
+            book_dirty = false;
+            draft_saved = false;
+            refresh_save_status();
+            notify("已存檔");
+        });
+    }
 
-        try {
-            await save_queue;
-        } catch (error) {
-            console.warn("自動儲存尚未成功。", error);
+    function cancel_current_book() {
+        return with_book_transaction(async () => {
+            if (!book_dirty || !confirm("捨棄本次全書修改，恢復上次正式存檔？")) {
+                return;
+            }
+            clearTimeout(save_timer);
+            save_timer = null;
+            await save_queue.catch(() => undefined);
+            try {
+                await storage.delete_draft(current_book.id);
+            } catch (error) {
+                if (!draft_saved) await enqueue_save().catch(() => undefined);
+                throw error;
+            }
+            current_book = structuredClone(committed_book);
+            revision += 1;
+            book_dirty = false;
+            draft_saved = false;
+            preview_blob = null;
+            expanded_parent_id = null;
+            batch_mode = false;
+            selected_sections.clear();
+            get_element("section_search").value = "";
+            reset_book_inputs();
+            render_book();
+            notify("已恢復上次正式存檔");
+        });
+    }
+
+    function reset_book_inputs() {
+        for (const id of ["import_text", "txt_file_input", "cover_file_input", "search_text", "replace_text"]) {
+            get_element(id).value = "";
         }
+        txt_selection_revision += 1;
+        reset_txt_selection_status();
+        get_element("search_results").replaceChildren();
     }
 
     function create_button(label, action, id, class_name = "button-outline") {
@@ -313,6 +420,8 @@
     async function render_home() {
         const version = ++home_render_version;
         const books = await storage.get_all_books();
+        const drafts = await storage.get_all_drafts();
+        const draft_ids = new Set(drafts.map((draft) => draft.id));
         if (version !== home_render_version) return;
         const list = get_element("books_list");
         list.replaceChildren();
@@ -345,13 +454,16 @@
                 main.append(cover);
             }
             main.append(create_text_element("strong", `${book.pinned ? "★ " : ""}${book.title || "未命名書籍"}`));
+            if (draft_ids.has(book.id)) {
+                main.append(create_text_element("span", "有未存檔草稿", "muted"));
+            }
             const actions = create_text_element("div", "", "row-actions");
             actions.append(create_button("開啟", "open-book", book.id, ""), create_button("⋯", "manage-book", book.id));
             row.append(main, actions);
             list.append(row);
         }
         render_categories();
-        const bytes = new Blob([JSON.stringify(books), JSON.stringify(settings)]).size;
+        const bytes = new Blob([JSON.stringify(books), JSON.stringify(drafts), JSON.stringify(settings)]).size;
         get_element("library_size").textContent = `${matching.length} / ${books.length} 本 · 約 ${(bytes / 1048576).toFixed(2)} MB`;
     }
 
@@ -374,7 +486,7 @@
         render_toc_settings();
         render_cover();
         render_sections();
-        set_save_status("已暫存");
+        refresh_save_status();
         show_view("book_view");
     }
 
@@ -534,60 +646,83 @@
         }
     }
 
+    function update_batch_controls() {
+        const valid_ids = new Set(current_book.sections.map((section) => section.id));
+        selected_sections = new Set([...selected_sections].filter((id) => valid_ids.has(id)));
+        const button = get_element("batch_mode");
+        button.textContent = batch_mode ? "結束批次管理" : "批次管理";
+        button.setAttribute("aria-pressed", String(batch_mode));
+        for (const id of ["batch_select", "batch_action", "batch_count"]) {
+            get_element(id).hidden = !batch_mode;
+        }
+        get_element("batch_action").disabled = !selected_sections.size;
+        get_element("batch_count").textContent = `已選 ${selected_sections.size} 項`;
+    }
+
     function render_sections() {
         const list = get_element("sections_list");
         list.replaceChildren();
         const sections = current_book.sections;
+        const query = get_element("section_search").value.trim().toLowerCase();
+        const matches = (section) => section.title.toLowerCase().includes(query);
+        const matching_parents = new Set(sections.filter((section) => section.parent_id && matches(section)).map((section) => section.parent_id));
         get_element("sections_empty").hidden = sections.length !== 0;
         const book_character_count = sections.reduce((total, section) =>
             total + get_character_count(section.body), 0
         );
         get_element("book_word_count").textContent = `${book_character_count.toLocaleString("zh-TW")} 字元`;
+        update_batch_controls();
 
         for (const section of sections) {
-            if (!section.title.toLowerCase().includes(get_element("section_search").value.trim().toLowerCase())) continue;
-            const row = create_text_element("div", "", "list-row");
-            const select = document.createElement("input");
-            select.type = "checkbox";
-            select.className = "section-select";
-            select.checked = selected_sections.has(section.id);
-            select.setAttribute("aria-label", `選取 ${section.title}`);
-            select.onchange = () => {
-                if (select.checked) selected_sections.add(section.id);
-                else selected_sections.delete(section.id);
-            };
-            row.append(select);
-            const main = create_text_element("div", "", "row-main");
             const is_child = Boolean(section.parent_id);
+            const children = sections.filter((item) => item.parent_id === section.id);
+            if (query) {
+                // Search temporarily exposes matching children and their parents.
+                if (!matches(section) && !matching_parents.has(section.id)) continue;
+            } else if (is_child && section.parent_id !== expanded_parent_id) {
+                continue;
+            }
+            const row = create_text_element("div", "", "list-row");
+            row.dataset.sectionId = section.id;
+            const main = create_text_element("div", "", "row-main");
+            const heading = create_text_element("div", "", "section-title-line");
+            if (batch_mode) {
+                const select = document.createElement("input");
+                select.type = "checkbox";
+                select.className = "section-select";
+                select.checked = selected_sections.has(section.id);
+                select.setAttribute("aria-label", `選取 ${section.title}`);
+                select.onchange = () => {
+                    if (select.checked) selected_sections.add(section.id);
+                    else selected_sections.delete(section.id);
+                    update_batch_controls();
+                };
+                heading.append(select);
+            }
+            if (children.length && !query) {
+                const expanded = expanded_parent_id === section.id;
+                const toggle = create_button(`${expanded ? "▾" : "▸"} ${section.title || "未命名頁面"}`, "toggle-children", section.id, "section-toggle");
+                toggle.setAttribute("aria-expanded", String(expanded));
+                heading.append(toggle);
+            } else {
+                heading.append(create_text_element("strong", section.title || "未命名頁面"));
+            }
             const siblings = sections.filter((item) => item.parent_id === section.parent_id);
             const sibling_index = siblings.findIndex((item) => item.id === section.id);
-
-            if (is_child) {
-                row.classList.add("subsection-row");
-            }
-
-            const type_label = section.type === "group"
-                ? "目錄分類"
-                : is_child ? "子節" : section.type === "page" ? "內頁" : "章節";
-            const details = section.type === "group"
+            if (is_child) row.classList.add("subsection-row");
+            const type_label = section.type === "group" ? "目錄分類" : is_child ? "子節" : section.type === "page" ? "內頁" : "章節";
+            let details = section.type === "group"
                 ? `${type_label} · 不產生獨立正文頁`
                 : `${type_label} · ${get_character_count(section.body).toLocaleString("zh-TW")} 字元 · ${(section.images || []).length} 張插圖 · ${section.include_toc ? "列入目錄" : "不列目錄"}`;
-            main.append(
-                create_text_element("strong", section.title || "未命名頁面"),
-                create_text_element("span", details, "muted")
-            );
-
+            if (children.length) details += ` · ${children.length} 個子節`;
+            main.append(heading, create_text_element("span", details, "muted"));
             const actions = create_text_element("div", "", "row-actions");
             const up = create_button("↑", "move-up", section.id);
             const down = create_button("↓", "move-down", section.id);
             up.disabled = sibling_index === 0;
             down.disabled = sibling_index === siblings.length - 1;
             actions.append(create_button("編輯", "edit-section", section.id, ""));
-
-            if (!is_child) {
-                actions.append(create_button("＋ 子節", "add-child", section.id));
-            }
-
+            if (!is_child) actions.append(create_button("＋ 子節", "add-child", section.id));
             actions.append(up, down, create_button("刪除", "delete-section", section.id));
             row.append(main, actions);
             list.append(row);
@@ -970,62 +1105,94 @@
     async function open_book(book_id) {
         await flush_save();
         const book = await storage.get_book(book_id);
-
         if (!book) {
-            notify("找不到這本書的暫存資料。");
+            notify("找不到這本書的資料。");
             return;
         }
-
-        current_book = normalize_book(book);
+        const draft = await storage.get_draft(book_id);
+        committed_book = normalize_book(book);
+        current_book = draft ? normalize_book(draft.book) : structuredClone(committed_book);
+        // Library management is committed independently of the editing session.
+        for (const key of ["pinned", "archived", "category_ids"]) {
+            current_book[key] = structuredClone(committed_book[key]);
+        }
+        book_dirty = Boolean(draft);
+        draft_saved = Boolean(draft);
         selected_sections.clear();
+        expanded_parent_id = null;
+        batch_mode = false;
         get_element("section_search").value = "";
-        active_section_id = null;
-        editor_draft = null;
-        editor_pending_split = null;
-        revision = 0;
-        render_book();
-    }
-
-    async function go_home() {
-        await flush_save();
-        current_book = null;
-        active_section_id = null;
-        editor_draft = null;
-        editor_pending_split = null;
-        await render_home();
-        show_view("home_view");
-    }
-
-    async function go_book() {
-        await flush_save();
+        reset_book_inputs();
         active_section_id = null;
         editor_draft = null;
         editor_is_new = false;
         editor_pending_split = null;
+        revision = 0;
         render_book();
+        if (draft?.editor?.section) {
+            editor_draft = structuredClone(draft.editor.section);
+            active_section_id = editor_draft.id;
+            editor_is_new = Boolean(draft.editor.is_new);
+            editor_pending_split = draft.editor.pending_split || null;
+            render_editor();
+            get_element("editor_save_status").textContent = "已恢復章節草稿";
+        } else if (draft) {
+            notify("已恢復未正式存檔的草稿");
+        }
+    }
+
+    async function go_home() {
+        return with_book_transaction(async () => {
+            if (book_dirty && !confirm("尚未正式存檔。保留暫存草稿並返回書籍列表？")) {
+                return;
+            }
+            if (importing_txt_files || importing_cover) throw new Error("請先完成檔案匯入");
+            await flush_save();
+            current_book = null;
+            committed_book = null;
+            book_dirty = false;
+            draft_saved = false;
+            active_section_id = null;
+            editor_draft = null;
+            editor_pending_split = null;
+            await render_home();
+            show_view("home_view");
+        });
+    }
+
+    async function go_book() {
+        active_section_id = null;
+        editor_draft = null;
+        editor_is_new = false;
+        editor_pending_split = null;
+        schedule_save();
+        render_book();
+        try {
+            await flush_save();
+        } catch (error) {
+            console.error(error);
+        }
     }
 
     function open_editor(section_id, new_section = null) {
         const source = new_section || current_book.sections.find((item) => item.id === section_id);
-
         if (!source) {
             notify("找不到章節，請返回書籍列表再試一次。");
             return;
         }
-
-        // Separate editable state from the persisted book. Cancel can then
-        // discard this entire edit without racing IndexedDB autosaves.
         active_section_id = source.id;
         current_book.last_section = source.id;
-        schedule_save();
-        editor_draft = JSON.parse(JSON.stringify(source));
+        editor_draft = structuredClone(source);
         editor_is_new = Boolean(new_section);
         editor_pending_split = null;
+        if (source.parent_id) expanded_parent_id = source.parent_id;
+        schedule_save();
         render_editor();
     }
 
     function mark_editor_changed() {
-        get_element("editor_save_status").textContent = "尚未儲存修改";
+        get_element("editor_save_status").textContent = "尚未套用章節修改";
+        schedule_save();
     }
 
     async function save_editor() {
@@ -1075,9 +1242,9 @@
         }
 
         current_book.sections = arrange_sections(current_book.sections);
-        schedule_save();
+        if (saved_section.parent_id) expanded_parent_id = saved_section.parent_id;
         await go_book();
-        notify("章節修改已儲存。");
+        notify("章節修改已套用至書籍草稿");
     }
 
     async function cancel_editor() {
@@ -1249,7 +1416,7 @@
             return;
         }
 
-        if (confirm("先建立快照？")) create_snapshot();
+        if (confirm("先建立還原點？")) create_snapshot();
         // Do not silently delete children's manuscripts with their parent.
         for (const child of current_book.sections) {
             if (child.parent_id === section_id) {
@@ -1337,7 +1504,7 @@
             notify("不可取代腳註定位標記");
             return;
         }
-        if (confirm("先建立快照？")) create_snapshot();
+        if (confirm("先建立還原點？")) create_snapshot();
         for (const section of current_book.sections) {
             section.body = section.body.split(needle).join(replacement);
         }
@@ -1436,7 +1603,7 @@
                 ));
             }
 
-            if (current_book !== target_book) {
+            if (current_book !== target_book || book_transaction_busy) {
                 throw new Error("書籍已切換，請重新選擇要匯入的檔案。");
             }
 
@@ -1467,9 +1634,10 @@
     }
 
     async function change_cover() {
+        const target_book = current_book;
         const file = get_element("cover_file_input").files[0];
 
-        if (!file) {
+        if (!file || importing_cover) {
             return;
         }
 
@@ -1483,8 +1651,10 @@
             return;
         }
 
+        importing_cover = true;
         try {
             const data_url = await read_file_as_data_url(file);
+            if (current_book !== target_book || book_transaction_busy) return;
             current_book.cover = { name: file.name, data_url };
             schedule_save();
             render_cover();
@@ -1492,6 +1662,8 @@
         } catch (error) {
             console.error("匯入封面失敗：", error);
             notify("無法讀取封面圖片。");
+        } finally {
+            importing_cover = false;
         }
     }
 
@@ -1515,26 +1687,32 @@
     }
 
     async function export_book() {
-        await flush_save();
-        const button = get_element("export_epub_button");
-        button.disabled = true;
-        try {
-            const blob = epub.export_epub(current_book);
-            await window.SlowPreview.open(blob, current_book.direction);
-            preview_blob = blob;
-            get_element("epub_filename").value = sanitize_filename(current_book.title);
-            get_element("preview_download").disabled = false;
-            show_view("preview_view");
-        } catch (error) {
-            window.SlowPreview.close();
-            notify(`預覽失敗：${error.message}`);
-        } finally {
-            button.disabled = false;
-        }
+        return with_book_transaction(async () => {
+            if (importing_txt_files || importing_cover) {
+                throw new Error("請先完成檔案匯入");
+            }
+            const button = get_element("export_epub_button");
+            button.disabled = true;
+            try {
+                await flush_save();
+                const blob = epub.export_epub(current_book);
+                await window.SlowPreview.open(blob, current_book.direction);
+                preview_blob = blob;
+                get_element("epub_filename").value = sanitize_filename(current_book.title);
+                get_element("preview_download").disabled = false;
+                get_element("preview_version").textContent = book_dirty ? "預覽草稿（未正式存檔）" : "正式版本";
+                show_view("preview_view");
+            } catch (error) {
+                window.SlowPreview.close();
+                notify(`預覽失敗：${error.message}`);
+            } finally {
+                button.disabled = false;
+            }
+        });
     }
 
     async function backup_project() {
-        await flush_save();
+        // A backup is explicitly a copy of the current working content, not a commit.
         const document_data = {
             format: "slow_epub_v2_project",
             version: 2,
@@ -1545,7 +1723,7 @@
         const backup_text = JSON.stringify(document_data, null, 2);
         const blob = new Blob([backup_text], { type: "application/json;charset=utf-8" });
         download_blob(blob, `${sanitize_filename(current_book.title)}.slow-epub.json`);
-        notify("專案備份已下載。此檔可再次匯入並繼續編輯。");
+        notify(book_dirty ? "已下載目前草稿的專案備份" : "已下載正式專案備份");
     }
 
     async function restore_project() {
@@ -1633,7 +1811,10 @@
         const section_id = target.dataset.id;
         const action = target.dataset.action;
 
-        if (action === "edit-section") {
+        if (action === "toggle-children") {
+            expanded_parent_id = expanded_parent_id === section_id ? null : section_id;
+            render_sections();
+        } else if (action === "edit-section") {
             open_editor(section_id);
         } else if (action === "move-up") {
             move_section(section_id, -1);
@@ -1696,6 +1877,8 @@
         get_element("sections_list").addEventListener("click", handle_section_row_click);
         get_element("restore_project_input").addEventListener("change", restore_project);
         get_element("book_home_button").addEventListener("click", go_home);
+        get_element("book_save_button").addEventListener("click", commit_current_book);
+        get_element("book_cancel_button").addEventListener("click", cancel_current_book);
         get_element("editor_back_button").addEventListener("click", cancel_editor);
         get_element("editor_cancel_button").addEventListener("click", cancel_editor);
         get_element("editor_save_button").addEventListener("click", save_editor);
@@ -1862,10 +2045,21 @@
         });
 
         document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === "hidden" && current_book && save_timer !== null) {
+            if (document.visibilityState === "hidden" && current_book && save_timer !== null && !book_transaction_busy) {
                 clearTimeout(save_timer);
                 save_timer = null;
-                enqueue_save();
+                enqueue_save().catch(() => undefined);
+            }
+        });
+        window.addEventListener("beforeunload", (event) => {
+            if (current_book && book_dirty) {
+                if (save_timer !== null && !book_transaction_busy) {
+                    clearTimeout(save_timer);
+                    save_timer = null;
+                    enqueue_save().catch(() => undefined);
+                }
+                event.preventDefault();
+                event.returnValue = "";
             }
         });
     }
@@ -1961,6 +2155,7 @@
 
     async function manage_book(id) {
         const book = normalize_book(await storage.get_book(id));
+        const draft = await storage.get_draft(id);
         const host = dialog(book.title);
         action(host, book.pinned ? "取消置頂" : "置頂", async () => {
             book.pinned = !book.pinned;
@@ -1974,7 +2169,7 @@
             close_dialog();
             render_home();
         });
-        action(host, "複製書籍", async () => {
+        action(host, draft ? "複製正式版本" : "複製書籍", async () => {
             const title = prompt("新書名", `${book.title}（副本）`);
             if (title === null) return;
             const copy = structuredClone(book);
@@ -2021,21 +2216,22 @@
     }
 
     function show_snapshots() {
-        const host = dialog("歷史快照");
+        const host = dialog("歷史版本");
         for (const snapshot of current_book.snapshots) {
             const row = create_text_element("div", "", "action-row");
             row.append(create_text_element("span", new Date(snapshot.time).toLocaleString()));
-            action(row, "還原", () => {
-                if (!confirm("還原這個快照？目前版本將建立新快照。")) return;
+            action(row, "還原此版本", () => {
+                if (!confirm("還原此版本至書籍草稿？目前內容將建立還原點。")) return;
                 create_snapshot();
                 const snapshots = current_book.snapshots;
-                current_book = normalize_book({ ...structuredClone(snapshot.state), id: current_book.id, snapshots });
+                const { id, pinned, archived, category_ids } = current_book;
+                current_book = normalize_book({ ...structuredClone(snapshot.state), id, pinned, archived, category_ids, snapshots });
                 schedule_save();
                 close_dialog();
                 render_book();
             });
             action(row, "刪除", () => {
-                if (!confirm("刪除快照？")) return;
+                if (!confirm("刪除此歷史版本？")) return;
                 current_book.snapshots = current_book.snapshots.filter((entry) => entry.id !== snapshot.id);
                 schedule_save();
                 show_snapshots();
@@ -2067,7 +2263,7 @@
         if (!selected.length) return notify("尚未選取章節");
         const host = dialog(`已選取 ${selected.length} 項`);
         function apply(callback) {
-            if (confirm("先建立快照？")) create_snapshot();
+            if (confirm("先建立還原點？")) create_snapshot();
             callback();
             current_book.sections = arrange_sections(current_book.sections);
             schedule_save();
@@ -2218,7 +2414,8 @@
         get_element("backup_library").onclick = async () => {
             await settings_queue.catch(() => undefined);
             const books = await storage.get_all_books();
-            const backup = { format: "slow_epub_v2_library", version: 2, books, settings };
+            const drafts = await storage.get_all_drafts();
+            const backup = { format: "slow_epub_v2_library", version: 2, books, drafts, settings };
             download_blob(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }), "slow-epub-v2-library.json");
         };
         get_element("restore_library").onchange = async (event) => {
@@ -2233,7 +2430,17 @@
                 const books = backup.books.map(normalize_book);
                 if (new Set(books.map((book) => book.id)).size !== books.length) throw new Error("書籍 ID 重複");
                 await settings_queue.catch(() => undefined);
-                await storage.replace_library(books, backup.settings);
+                const drafts = backup.drafts || [];
+                if (!Array.isArray(drafts) || new Set(drafts.map((draft) => draft.id)).size !== drafts.length) throw new Error("草稿資料錯誤");
+                for (const draft of drafts) {
+                    if (!books.some((book) => book.id === draft.id) || draft.book?.id !== draft.id) throw new Error("草稿缺少對應書籍");
+                    validate_backup_book(draft.book);
+                    if (draft.editor) {
+                        const sections = [draft.editor.section, draft.editor.pending_split].filter(Boolean);
+                        validate_backup_book({ ...draft.book, snapshots: [], sections });
+                    }
+                }
+                await storage.replace_library(books, backup.settings, drafts);
                 settings = { preferences: {}, ...backup.settings };
                 for (const id of ["book_sort", "book_mode", "book_filter"]) {
                     if (settings.preferences[id]) get_element(id).value = settings.preferences[id];
@@ -2258,7 +2465,7 @@
         };
         get_element("section_search").oninput = render_sections;
         get_element("batch_select").onclick = () => {
-            const matching = current_book.sections.filter((section) => section.title.toLowerCase().includes(get_element("section_search").value.toLowerCase()));
+            const matching = current_book.sections.filter((section) => section.title.toLowerCase().includes(get_element("section_search").value.trim().toLowerCase()));
             const all = matching.every((section) => selected_sections.has(section.id));
             for (const section of matching) {
                 if (all) selected_sections.delete(section.id);
@@ -2266,12 +2473,17 @@
             }
             render_sections();
         };
+        get_element("batch_mode").onclick = () => {
+            batch_mode = !batch_mode;
+            if (!batch_mode) selected_sections.clear();
+            render_sections();
+        };
         get_element("batch_action").onclick = batch_manage;
         get_element("export_txt").onclick = () => {
             const text = current_book.sections.filter((section) => section.type !== "group").map((section) => `${section.title}\n${section.body.replace(/^\\s*\\[\\[slow_image:[0-9a-f-]{36}\\]\\]\\s*$/gim, "").replace(/\\[\\[slow_note:[0-9a-f-]{36}\\]\\]/gi, "")}`).join("\n\n");
             download_blob(new Blob([text], { type: "text/plain;charset=utf-8" }), `${sanitize_filename(current_book.title)}.txt`);
         };
-        get_element("make_snapshot").onclick = () => { create_snapshot(); notify("已建立快照"); };
+        get_element("make_snapshot").onclick = () => { create_snapshot(); notify("已建立還原點（書籍草稿）"); };
         get_element("show_snapshots").onclick = show_snapshots;
         get_element("default_format").onclick = () => format_dialog(current_book.default_format, (format) => { current_book.default_format = format; schedule_save(); });
         get_element("save_template").onclick = () => {

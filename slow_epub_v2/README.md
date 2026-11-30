@@ -1,10 +1,10 @@
 # 慢慢 EPUB 製作器 V2
 
-第一個實作測試版（V2.0-alpha.1）。暫定目錄 `slow_epub_v2/`。
+第一輪手機實測修訂版（V2.0-alpha.2）。暫定目錄 `slow_epub_v2/`。
 
 完整靜態網站，無需安裝 npm 套件、無後端、無 CDN。解壓後整個目錄部署至 HTTPS 靜態網站，入口 `index.html`。本機開發可使用 `python -m http.server`。
 
-V1、獨立閱讀器與原始手寫工具均不修改。V2 的 IndexedDB 名稱為 `slow_epub_v2_projects`，不讀寫 V1 的資料。V2 使用新備份格式。
+V1、獨立閱讀器與原始手寫工具均不修改。V2 的 IndexedDB 名稱為 `slow_epub_v2_projects`，不讀寫 V1 的資料。V2 與 alpha.1 使用同一資料庫；本次升級至 IndexedDB 版本 3，新增 drafts store，保留原有 books、settings。更新前建議先在 alpha.1 匯出全庫備份，部署至同一網站來源，勿清除網站資料。請先關閉舊版分頁。實際升級尚待手機驗證。
 
 ## 原始碼
 
@@ -21,4 +21,4 @@ V1、獨立閱讀器與原始手寫工具均不修改。V2 的 IndexedDB 名稱�
 
 所有交付原始碼未 Minify；ZIP 是交付容器，不是程式碼壓縮處理。
 
-原始需求規格保留在 `docs/SLOW_EPUB_V2_SPEC.md`。實作現況與測試界線見 `docs/IMPLEMENTATION_STATUS.md`。規格並不代表已完成驗收。
+更新後的 v0.4 需求規格保留在 `docs/SLOW_EPUB_V2_SPEC.md`。實作現況與測試界線見 `docs/IMPLEMENTATION_STATUS.md`。規格並不代表已完成驗收。

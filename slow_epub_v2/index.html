@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#ffffff" />
     <title>慢 慢 | EPUB 製作器 V2</title>
-    <link rel="stylesheet" href="css/style.css?v=2.0" />
-    <script src="js/storage.js?v=2.0" defer></script>
+    <link rel="stylesheet" href="css/style.css?v=2.0-alpha.2" />
+    <script src="js/storage.js?v=2.0-alpha.2" defer></script>
     <script src="js/text_import.js?v=2.0" defer></script>
     <script src="js/zip_writer.js?v=2.0" defer></script>
     <script src="js/illustrations.js?v=2.0" defer></script>
@@ -15,8 +15,8 @@
     <script src="js/epub_reader.js" defer></script>
     <script src="js/import_documents.js" defer></script>
     <script src="js/handwriting.js" defer></script>
-    <script src="js/preview.js" defer></script>
-    <script src="js/app.js?v=2.0" defer></script>
+    <script src="js/preview.js?v=2.0-alpha.2" defer></script>
+    <script src="js/app.js?v=2.0-alpha.2" defer></script>
 </head>
 <body>
     <header class="site-header">
@@ -75,9 +75,13 @@
         <section id="book_view" class="view" hidden>
             <div class="top-row">
                 <button id="book_home_button" class="text-button" type="button">← 書籍列表</button>
-                <span id="save_status" class="muted" aria-live="polite">已暫存</span>
+                <span id="save_status" class="muted" aria-live="polite">已存檔</span>
             </div>
             <h2 id="book_heading"></h2>
+            <div class="action-row book-save-actions">
+                <button id="book_save_button" type="button">確定存檔</button>
+                <button id="book_cancel_button" class="button-outline" type="button">取消</button>
+            </div>
             <div class="action-row">
                 <button id="export_epub_button" type="button">預覽 EPUB</button>
                 <button id="export_txt" class="button-outline" type="button">原稿 TXT</button>
@@ -172,14 +176,14 @@
             </details>
 
             <details class="panel">
-                <summary>排版範本／版本快照／素材</summary>
+                <summary>排版範本／歷史版本／素材</summary>
                 <div class="panel-inner">
                     <div class="action-row">
                         <button id="default_format" class="button-outline" type="button">全書預設</button>
                         <button id="save_template" class="button-outline" type="button">儲存範本</button>
                         <button id="use_template" class="button-outline" type="button">套用範本</button>
-                        <button id="make_snapshot" class="button-outline" type="button">建立快照</button>
-                        <button id="show_snapshots" class="button-outline" type="button">歷史快照</button>
+                        <button id="make_snapshot" class="button-outline" type="button">建立還原點</button>
+                        <button id="show_snapshots" class="button-outline" type="button">歷史版本</button>
                         <button id="show_assets" class="button-outline" type="button">素材庫</button>
                         <button id="check_book" class="button-outline" type="button">檢查書籍</button>
                         <button id="resume_section" class="button-outline" type="button">上次章節</button>
@@ -251,8 +255,10 @@
                 
                 <input id="section_search" placeholder="搜尋章節" aria-label="搜尋章節" />
                 <div class="action-row">
-                    <button id="batch_select" class="button-outline" type="button">全選／取消</button>
-                    <button id="batch_action" class="button-outline" type="button">批次管理</button>
+                    <button id="batch_mode" class="button-outline" type="button" aria-pressed="false">批次管理</button>
+                    <button id="batch_select" class="button-outline" type="button" hidden>全選／取消全選</button>
+                    <button id="batch_action" class="button-outline" type="button" hidden>處理所選章節</button>
+                    <span id="batch_count" class="muted" hidden></span>
                 </div>
                 <div id="sections_list" class="row-list"></div>
                 <p id="sections_empty" class="muted" hidden>尚無章節</p>
@@ -384,14 +390,21 @@
             </div>
             <input id="epub_filename" aria-label="下載檔名" placeholder="EPUB 檔名" />
             <div class="action-row">
-                <select id="preview_chapter" aria-label="章節"></select>
+                <button id="preview_toc_open" class="button-outline" type="button" aria-haspopup="dialog">目錄</button>
                 <button id="preview_prev" type="button" class="button-outline">上一頁</button>
                 <button id="preview_next" type="button" class="button-outline">下一頁</button>
                 <button id="preview_smaller" type="button" class="button-outline">A−</button>
                 <button id="preview_larger" type="button" class="button-outline">A＋</button>
             </div>
             <iframe id="preview_frame" sandbox="allow-same-origin" title="EPUB 成品" referrerpolicy="no-referrer"></iframe>
-            <p id="preview_status" role="status"></p>
+            <p><span id="preview_version" class="muted"></span> · <span id="preview_status" role="status"></span></p>
+            <dialog id="preview_toc_dialog" aria-labelledby="preview_toc_heading">
+                <div class="preview-toc-header">
+                    <strong id="preview_toc_heading">目錄</strong>
+                    <button id="preview_toc_close" class="button-outline" type="button">關閉</button>
+                </div>
+                <nav id="preview_toc_list" aria-label="EPUB 目錄"></nav>
+            </dialog>
         </section>
     </main>
     <dialog id="work_dialog"><div id="work_content"></div><button id="work_close" class="button-outline" type="button">關閉</button></dialog>
@@ -410,7 +423,7 @@
         </div>
         <label class="checkbox-line"><input id="hand_crop" type="checkbox" />裁切留白</label>
         <div class="action-row">
-            <button id="hand_accept" type="button">使用圖片</button><button id="hand_download" type="button" class="button-outline">PNG</button><button id="hand_cancel" type="button" class="button-outline">取消</button>
+            <button id="hand_accept" type="button">插入圖片</button><button id="hand_download" type="button" class="button-outline">下載 PNG</button><button id="hand_cancel" type="button" class="button-outline">取消</button>
         </div>
     </dialog>
     <div id="notification" class="notification" role="status" hidden></div>
