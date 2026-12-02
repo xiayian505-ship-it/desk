@@ -34,6 +34,11 @@
         id: "font_v1",
         title: "慢慢造字",
         href: "https://desk.stillnessbyslowly.com/slow_font_v1/"
+      },
+      {
+        id: "count_v1",
+        title: "字數統計",
+        href: "https://desk.stillnessbyslowly.com/slow_count_v1/"
       }
     ]
   };

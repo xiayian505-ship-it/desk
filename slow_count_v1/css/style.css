@@ -1,0 +1,160 @@
+/* 基礎外觀與按鈕沿用舊版 EPUB 閱讀器；僅新增統計及文字輸入區的必要排版。 */
+:root {
+    color-scheme: light;
+    font-size: 18px;
+    font-family: system-ui, "Noto Sans TC", sans-serif;
+    color: #202020;
+    background: #f5f5f5;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.toolbar {
+    flex: none;
+    padding: 9px 12px;
+    background: #fff;
+    border-bottom: 1px solid #dedede;
+}
+
+.toolbar_row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    min-height: 34px;
+}
+
+.toolbar_row strong {
+    font-size: 28px;
+    line-height: 1.4;
+}
+
+.toolbar_row + .toolbar_row {
+    margin-top: 6px;
+}
+
+button {
+    border: 1px solid #aaa;
+    background: #fff;
+    color: #202020;
+    border-radius: 4px;
+    padding: 8px 12px;
+    min-height: 44px;
+    font: inherit;
+    font-size: 17px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+#action_status {
+    font-size: 15px;
+    color: #555;
+    overflow-wrap: anywhere;
+}
+
+.workspace {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+    min-width: 0;
+}
+
+.statistics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: 1px;
+    margin: 0;
+    padding: 1px;
+    background: #dedede;
+}
+
+.statistic {
+    min-width: 0;
+    padding: 9px 12px;
+    background: #fff;
+}
+
+.statistic dt {
+    font-size: 16px;
+    color: #555;
+}
+
+.statistic dd {
+    margin: 4px 0 0;
+    font-size: 26px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+#manuscript {
+    flex: 1;
+    width: 100%;
+    min-height: 50vh;
+    padding: 12px;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+    background: #fff;
+    color: #202020;
+    font: inherit;
+    font-size: 20px;
+    line-height: 1.8;
+    resize: vertical;
+}
+
+.page_controls {
+    flex: none;
+    display: flex;
+    align-items: center;
+    min-height: 45px;
+    padding: 5px 12px max(5px, env(safe-area-inset-bottom));
+    background: #fff;
+    border-top: 1px solid #dedede;
+    font-size: 15px;
+    color: #555;
+}
+
+@media (max-width: 480px) {
+    .toolbar {
+        padding: 6px;
+    }
+
+    .toolbar_row {
+        gap: 4px;
+    }
+
+    .workspace {
+        padding: 6px;
+        gap: 6px;
+    }
+
+    .statistics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .statistic {
+        padding: 6px 8px;
+    }
+}
