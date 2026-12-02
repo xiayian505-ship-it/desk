@@ -1,0 +1,53 @@
+/* 保留舊版放大的文字尺寸；操作按鈕與色票由製書室共用樣式提供。 */
+#statistics_app {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+
+#statistics_app .book_button {
+    font-size: 1.06rem;
+}
+
+#statistics_app .statistics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+    gap: 1px;
+    padding: 1px;
+    margin: 0;
+    background: var(--line);
+}
+
+#statistics_app .statistic {
+    min-width: 0;
+    padding: 10px 12px;
+    background: var(--paper);
+}
+
+#statistics_app dt,
+#action_status {
+    color: var(--muted);
+    font-size: 1rem;
+}
+
+#statistics_app dd {
+    margin: 4px 0 0;
+    color: var(--text);
+    font-size: 1.65rem;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+#manuscript {
+    box-sizing: border-box;
+    min-height: 55vh;
+    font-size: 20px;
+    line-height: 1.8;
+    resize: vertical;
+}
+
+@media (max-width: 480px) {
+    #statistics_app .statistics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

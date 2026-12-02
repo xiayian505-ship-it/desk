@@ -14,6 +14,30 @@
       { id: "font", title: "字體", page: "font/index.html" },
       { id: "statistics", title: "統計", page: "statistics/index.html" }
     ],
+    reader_versions: {
+      default_version: "v1",
+      versions: [
+        { id: "v1", title: "v1", page: "reader/v1/index.html" }
+      ]
+    },
+    epub_versions: {
+      default_version: "v1",
+      versions: [
+        { id: "v1", title: "v1", page: "epub/v1/index.html" }
+      ]
+    },
+    font_versions: {
+      default_version: "v1",
+      versions: [
+        { id: "v1", title: "v1", page: "font/v1/index.html" }
+      ]
+    },
+    statistics_versions: {
+      default_version: "v1",
+      versions: [
+        { id: "v1", title: "v1", page: "statistics/v1/index.html" }
+      ]
+    },
     legacy_tools: [
       {
         id: "epub_v1",

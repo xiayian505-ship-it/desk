@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f7f5">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="慢慢製書室">
+  <meta property="og:title" content="字體｜慢慢製書室">
+  <meta property="og:url" content="https://desk.stillnessbyslowly.com/book/font/v1/index.html">
+  <title>字體｜慢慢製書室</title>
+
+  <!-- 沿用藝術字網站的 Outline Framework 及軍火庫流光文字。 -->
+  <link rel="stylesheet" href="https://lib.stillnessbyslowly.com/ui/responsive.css">
+  <link rel="stylesheet" href="https://framework.stillnessbyslowly.com/line/outline/outline.css">
+  <link rel="stylesheet" href="https://lib.stillnessbyslowly.com/effects/typography/shine_text.css">
+  <link rel="stylesheet" href="../../index.css">
+  <link rel="stylesheet" href="../../index_style.css">
+  <link rel="stylesheet" href="../../shared/footer.css">
+  <script defer src="../../index_data.js"></script>
+  <script defer src="../../index.js"></script>
+  <script defer src="../../index_style.js"></script>
+  <link rel="stylesheet" href="../../book_style.css">
+  <link rel="stylesheet" href="./css/font.css">
+  <script defer src="./js/font_maker.js"></script>
+  <script defer src="./js/app.js"></script>
+  <script defer src="../../shared/tool_versions.js"></script>
+</head>
+<body data-book-page="font">
+  <main class="outline-page book-page">
+    <header class="page-heading">
+      <div class="heading-copy">
+        <h1 class="slowly-shine-text"><a id="book_home_link" href="../../index.html">慢慢製書室</a></h1>
+      </div>
+    </header>
+
+    <div class="outline-tabs-shell">
+      <nav class="view-tabs book-nav" id="book_nav" aria-label="製書室導覽"></nav>
+      <section class="view-panel book-content" aria-label="字體">
+        <nav id="tool_versions" class="book_tool_versions" aria-label="版本" hidden></nav>
+        <div class="font_layout" id="font_app">
+         <section aria-labelledby="drawTitle" class="card">
+          <div class="card-head">
+           <h2 id="drawTitle">
+            手寫區
+           </h2>
+           <span class="section-count" id="saveStatus">
+            尚未儲存
+           </span>
+          </div>
+          <div class="card-body">
+           <div class="fields">
+            <div class="field">
+             <label for="fontName">
+              字型名稱
+             </label>
+             <input autocomplete="off" id="fontName" maxlength="40" type="text" value="慢慢造字"/>
+            </div>
+            <div class="field">
+             <label for="charInput">
+              要寫的字
+             </label>
+             <input aria-label="要寫的字" autocomplete="off" class="char-field" id="charInput" spellcheck="false" type="text" value="慢"/>
+            </div>
+           </div>
+           <div class="canvas-holder">
+            <span class="canvas-label">
+             田字格 ·
+             <span id="editingChar">
+              慢
+             </span>
+            </span>
+            <canvas aria-label="在此用滑鼠、觸控筆或手指手寫字形" id="drawCanvas">
+            </canvas>
+           </div>
+           <div class="brush-row">
+            <label for="brush">
+             筆畫粗細
+            </label>
+            <input id="brush" max="40" min="8" step="2" type="range" value="22"/>
+            <span class="brush-size" id="brushLabel">
+             22 px
+            </span>
+           </div>
+           <div class="btn-row">
+            <button class="btn" id="undoBtn" type="button">
+             ↶ 復原
+            </button>
+            <button class="btn" id="clearBtn" type="button">
+             清空
+            </button>
+            <button class="btn btn-primary save-btn" id="saveBtn" type="button">
+             儲存這個字
+            </button>
+           </div>
+          </div>
+         </section>
+         <div class="stack">
+          <section aria-labelledby="galleryTitle" class="card">
+           <div class="card-head">
+            <h2 id="galleryTitle">
+             我的字庫
+            </h2>
+            <span class="section-count" id="glyphCount">
+             0 個字
+            </span>
+           </div>
+           <div class="card-body">
+            <div class="gallery" id="gallery">
+            </div>
+            <div class="btn-row">
+             <button class="btn" disabled="" id="deleteBtn" type="button">
+              刪除目前字形
+             </button>
+            </div>
+           </div>
+          </section>
+          <section aria-labelledby="previewTitle" class="card">
+           <div class="card-head">
+            <h2 id="previewTitle">
+             字型預覽
+            </h2>
+            <span class="section-count">
+             缺字以預設字型顯示
+            </span>
+           </div>
+           <div class="card-body">
+            <label class="sr" for="previewInput">
+             輸入想預覽的文字
+            </label>
+            <input aria-label="輸入想預覽的文字" class="preview-input" id="previewInput" value=""/>
+            <div class="preview-panel" id="previewPane">
+            </div>
+           </div>
+          </section>
+          <section aria-labelledby="exportTitle" class="card export-card">
+           <div class="card-head">
+            <h2 id="exportTitle">
+             輸出字型
+            </h2>
+           </div>
+           <div class="card-body">
+            <div class="export-line">
+             <button class="btn btn-accent export-btn" disabled="" id="exportBtn" type="button">
+              ↓ 下載 TTF 字型
+             </button>
+            </div>
+            <div class="backup-row">
+             <button class="text-action" id="backupBtn" type="button">
+              備份字庫 JSON
+             </button>
+             <button class="text-action" id="restoreBtn" type="button">
+              還原字庫
+             </button>
+             <input accept=".json,application/json" hidden="" id="restoreFile" type="file"/>
+            </div>
+           </div>
+          </section>
+          <section aria-labelledby="pngTitle" class="card export-card">
+           <div class="card-head">
+            <h2 id="pngTitle">
+             輸出 PNG
+            </h2>
+           </div>
+           <div class="card-body stacked-export">
+            <div class="export-box">
+             <div class="note-line">
+              <div class="export-subtitle">
+               單一字 PNG
+              </div>
+             </div>
+             <div class="tool-actions">
+              <button class="btn" id="pngSingleBtn" type="button">
+               ↓ 下載目前字 PNG
+              </button>
+             </div>
+            </div>
+            <div class="export-box">
+             <div class="export-subtitle">
+              多個字一張 PNG
+             </div>
+             <div class="text-grid">
+              <input aria-label="輸入想輸出 PNG 的文字" class="preview-input" id="pngTextInput" value=""/>
+              <div class="tool-actions">
+               <button class="btn" id="pngLineBtn" type="button">
+                ↓ 下載文字合圖 PNG
+               </button>
+              </div>
+             </div>
+            </div>
+            <div class="export-box">
+             <div class="export-subtitle">
+              多個字批次 PNG
+             </div>
+             <div class="tool-actions">
+              <button class="btn" id="pngBatchBtn" type="button">
+               ↓ 批次下載單字 PNG
+              </button>
+              <button class="btn" id="pngZipBtn" type="button">
+               ↓ 下載單字 PNG ZIP
+              </button>
+             </div>
+            </div>
+           </div>
+          </section>
+         </div>
+        </div>
+
+        <div id="toast" class="font_toast" role="status" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <footer class="sbs-signature sbs-footer" aria-label="品牌與創作者">
+      <a class="sbs-footer-brand" href="https://stillnessbyslowly.com/" aria-label="慢慢｜Stillness by Slowly 主站">
+        <span class="sbs-signature-mark">慢 慢</span>
+        <span class="sbs-signature-separator" aria-hidden="true">|</span>
+        <span class="sbs-signature-name">Stillness by Slowly</span>
+      </a>
+      <a class="sbs-footer-author" href="https://www.threads.com/@xiayian505" target="_blank" rel="noopener noreferrer" aria-label="夏熠安的個人頁">夏熠安</a>
+    </footer>
+  </main>
+</body>
+</html>

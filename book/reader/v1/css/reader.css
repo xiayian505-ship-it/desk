@@ -1,0 +1,307 @@
+/* 僅閱讀器自己的排列與側欄；色票和操作元件使用宿主。 */
+#reader_app,
+#reader_app * {
+  box-sizing: border-box;
+}
+
+.reader_toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#reader_notice {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+}
+
+#library_controls {
+  margin-top: 16px;
+}
+
+#library_controls input {
+  flex: 1 1 150px;
+}
+
+#library_controls select {
+  width: auto;
+}
+
+.library_list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.library_entry {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 12px;
+  min-width: 0;
+}
+
+.library_open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.library_cover {
+  display: block;
+  height: 160px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.library_meta {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.library_entry .book_text_button {
+  align-self: flex-end;
+  margin-top: 8px;
+}
+
+#reading_view {
+  position: relative;
+  margin-top: 14px;
+  min-width: 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+}
+
+.reader_top,
+.reader_bottom,
+#selection_tools {
+  padding: 8px;
+}
+
+.reader_top {
+  border-bottom: 1px solid var(--line);
+}
+
+.reader_title {
+  flex: 1 1 100px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#reader_frame {
+  display: block;
+  width: 100%;
+  height: max(320px, 65vh);
+  height: max(320px, 65dvh);
+  border: 0;
+  background: var(--paper);
+}
+
+.reader_bottom {
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+
+#page_status {
+  flex: 1;
+  text-align: center;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+#reading_view.is_fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  margin: 0;
+  border: 0;
+  height: 100%;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+#reading_view.is_fullscreen #reader_frame {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+body.reader_fullscreen {
+  overflow: hidden;
+}
+
+.reader_sidebar,
+.reader_settings {
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 16px;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
+  overflow: auto;
+}
+
+.reader_sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(360px, 88vw);
+  max-width: 88vw;
+  height: 100%;
+  max-height: 100%;
+  border-width: 0 1px 0 0;
+  padding: 0;
+}
+
+.reader_sidebar::backdrop,
+.reader_settings::backdrop {
+  background: rgba(48, 47, 55, 0.38);
+}
+
+.sidebar_header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  justify-content: space-between;
+}
+
+#sidebar_content {
+  padding: 8px 0;
+}
+
+.toc_tree,
+.toc_tree ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.toc_tree ul {
+  padding-inline-start: 15px;
+}
+
+.toc_row {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--line);
+}
+
+.toc_link,
+.toc_toggle {
+  font: inherit;
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  padding: 12px 10px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.toc_link {
+  flex: 1;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.toc_link[aria-current="location"] {
+  background: var(--soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.toc_toggle {
+  flex: 0 0 44px;
+  color: var(--accent);
+  text-align: center;
+}
+
+.annotation_row {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.annotation_row p {
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.annotation_row .book_text_button {
+  margin-right: 12px;
+}
+
+.reader_settings {
+  width: min(440px, calc(100% - 24px));
+}
+
+.settings_header {
+  justify-content: space-between;
+}
+
+.setting_fields {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.setting_fields label {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.setting_fields output {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.setting_fields input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+#note_text {
+  margin: 12px 0;
+  resize: vertical;
+}
+
+#note_quote {
+  margin: 12px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
+/* 選字工具浮在正文下緣，不改變閱讀區大小。 */
+#selection_tools {
+  position: absolute;
+  right: 8px;
+  bottom: 64px;
+  z-index: 2;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}

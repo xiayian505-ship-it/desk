@@ -1,0 +1,128 @@
+/* 正式工具共同控制項：沿用 word/word_style.css 的色票與直角文字按鈕。
+ * 外框與導覽仍由原有 Outline 及 index_style.css 管理。 */
+.book_text_button,
+#epub_app .text-button,
+#epub_app .section-toggle,
+#font_app .text-action,
+.book_button {
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0 0 5px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.99rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.book_button,
+#epub_app button:not(.text-button):not(.section-toggle):not(.preview-toc-entry),
+#epub_app .file-button,
+#font_app .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.book_button:hover,
+.book_text_button:hover,
+.book_button:focus-visible,
+.book_text_button:focus-visible {
+  color: var(--accent);
+}
+
+.book_button:focus-visible,
+.book_text_button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.book_text_button[aria-pressed="true"] {
+  color: var(--accent);
+  border-bottom: 2px solid var(--accent);
+  font-weight: 700;
+  padding-bottom: 3px;
+}
+
+.book_button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--soft);
+}
+
+.book_button:disabled,
+.book_text_button:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.book_input,
+#epub_app input:not([type="checkbox"]):not([type="file"]):not([type="range"]),
+#epub_app select,
+#epub_app textarea,
+#font_app .field input,
+#font_app .preview-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  outline: none;
+  background: var(--paper);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.06rem;
+}
+
+.book_input:focus {
+  border-color: var(--accent);
+}
+
+/* 工具共同操作列與欄位；動態產生的舊版控制項同樣引用此處色票。 */
+.book_tool_versions,
+.book_tool_actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.book_tool_versions {
+  margin-bottom: 16px;
+}
+
+#epub_app button:disabled,
+#font_app button:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+#epub_app button:focus-visible,
+#epub_app summary:focus-visible,
+#font_app button:focus-visible,
+#font_app input:focus-visible,
+#epub_app input:focus-visible,
+#epub_app select:focus-visible,
+#epub_app textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+#epub_app button:hover:not(:disabled),
+#font_app button:hover:not(:disabled) {
+  color: var(--accent);
+}
+
+.book_tool_versions a[aria-current="page"] {
+  background: var(--soft);
+  color: var(--accent);
+}

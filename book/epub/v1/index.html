@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f7f5">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="慢慢製書室">
+  <meta property="og:title" content="製書｜慢慢製書室">
+  <meta property="og:url" content="https://desk.stillnessbyslowly.com/book/epub/v1/index.html">
+  <title>製書｜慢慢製書室</title>
+
+  <!-- 沿用藝術字網站的 Outline Framework 及軍火庫流光文字。 -->
+  <link rel="stylesheet" href="https://lib.stillnessbyslowly.com/ui/responsive.css">
+  <link rel="stylesheet" href="https://framework.stillnessbyslowly.com/line/outline/outline.css">
+  <link rel="stylesheet" href="https://lib.stillnessbyslowly.com/effects/typography/shine_text.css">
+  <link rel="stylesheet" href="../../index.css">
+  <link rel="stylesheet" href="../../index_style.css">
+  <link rel="stylesheet" href="../../shared/footer.css">
+  <script defer src="../../index_data.js"></script>
+  <script defer src="../../index.js"></script>
+  <script defer src="../../index_style.js"></script>
+  <link rel="stylesheet" href="../../book_style.css">
+  <link rel="stylesheet" href="./css/epub.css">
+  <script defer src="./js/storage.js"></script>
+  <script defer src="./js/text_import.js"></script>
+  <script defer src="./js/zip_writer.js"></script>
+  <script defer src="./js/illustrations.js"></script>
+  <script defer src="./js/epub.js"></script>
+  <script defer src="./js/zip_reader.js"></script>
+  <script defer src="../../reader/v1/js/epub_reader.js"></script>
+  <script defer src="./js/import_documents.js"></script>
+  <script defer src="./js/handwriting.js"></script>
+  <script defer src="../../reader/v1/js/position.js"></script>
+  <script defer src="../../reader/v1/js/reading_view.js"></script>
+  <script defer src="./js/preview.js"></script>
+  <script defer src="./js/app.js"></script>
+  <script defer src="../../shared/tool_versions.js"></script>
+</head>
+<body data-book-page="epub">
+  <main class="outline-page book-page">
+    <header class="page-heading">
+      <div class="heading-copy">
+        <h1 class="slowly-shine-text"><a id="book_home_link" href="../../index.html">慢慢製書室</a></h1>
+      </div>
+    </header>
+
+    <div class="outline-tabs-shell">
+      <nav class="view-tabs book-nav" id="book_nav" aria-label="製書室導覽"></nav>
+      <section class="view-panel book-content" aria-label="製書">
+        <div id="epub_app">
+            <nav id="tool_versions" class="book_tool_versions" aria-label="版本" hidden></nav>
+            <section id="home_view" class="view">
+
+                    <div class="action-row">
+                        <button id="create_book_button" type="button">＋ 新增書籍</button>
+                        <label class="button-outline file-button">
+                            匯入專案備份
+                            <input id="restore_project_input" type="file" accept=".json,application/json" />
+                        </label>
+                    </div>
+                    <div class="action-row">
+                        <button id="backup_library" class="button-outline" type="button">全庫備份</button>
+                        <label class="button-outline file-button">全庫還原
+                            <input id="restore_library" type="file" accept=".json" />
+                        </label>
+                        <label class="button-outline file-button">匯入 EPUB／DOCX
+                            <input id="import_document" type="file" accept=".epub,.docx" />
+                        </label>
+                    </div>
+                    <div class="editor-options">
+                        <input id="book_search" placeholder="搜尋書名" aria-label="搜尋書名" />
+                        <select id="book_sort" aria-label="排序">
+                            <option value="updated_at">最近編輯</option>
+                            <option value="created_at">建立時間</option>
+                            <option value="title">書名</option>
+                        </select>
+                        <select id="book_mode" aria-label="顯示模式">
+                            <option value="list">清單</option>
+                            <option value="shelf">書架</option>
+                        </select>
+                        <select id="book_filter" aria-label="篩選">
+                            <option value="active">未封存</option>
+                            <option value="all">全部書籍</option>
+                            <option value="pinned">置頂</option>
+                            <option value="archived">已封存</option>
+                        </select>
+                    </div>
+                    <details class="panel">
+                        <summary>分類</summary>
+                        <div class="panel-inner">
+                            <div class="action-row"><button id="add_category" type="button">新增分類</button></div>
+                            <div id="categories_list"></div>
+                        </div>
+                    </details>
+                    <p id="library_size" class="muted"></p>
+                    <div id="books_list" class="row-list"></div>
+                    <p id="home_empty" class="muted">尚無書籍</p>
+                </section>
+
+                <section id="book_view" class="view" hidden>
+                    <div class="top-row">
+                        <button id="book_home_button" class="text-button" type="button">← 書籍列表</button>
+                        <span id="save_status" class="muted" aria-live="polite">已存檔</span>
+                    </div>
+                    <h2 id="book_heading"></h2>
+                    <div class="action-row book-save-actions">
+                        <button id="book_save_button" type="button">確定存檔</button>
+                        <button id="book_cancel_button" class="button-outline" type="button">取消</button>
+                    </div>
+                    <div class="action-row">
+                        <button id="export_epub_button" type="button">預覽 EPUB</button>
+                        <button id="export_txt" class="button-outline" type="button">原稿 TXT</button>
+                        <button id="backup_project_button" class="button-outline" type="button">備份專案</button>
+                    </div>
+
+                    <details id="metadata_details" class="panel">
+                        <summary>書籍資料與封面</summary>
+                        <div class="panel-inner form-grid">
+                            <label>書名
+                                <input id="book_title" type="text" maxlength="200" autocomplete="off" />
+                            </label>
+                            <label>作者
+                                <input id="book_author" type="text" maxlength="200" autocomplete="off" />
+                            </label>
+                                                <label>副標題
+                                <input id="book_subtitle" type="text" />
+                            </label>
+                            <label>系列名稱
+                                <input id="book_series" type="text" />
+                            </label>
+                            <label>系列順序
+                                <input id="book_series_order" type="text" />
+                            </label>
+                            <label>ISBN
+                                <input id="book_isbn" type="text" />
+                            </label>
+                            <label>版本名稱
+                                <input id="book_edition" type="text" />
+                            </label>
+                            <label>出版日期
+                                <input id="book_publication_date" type="text" />
+                            </label>
+                            <label>私人備註
+                                <input id="book_private_note" type="text" />
+                            </label>
+                            <label>排版方向
+                                <select id="book_direction"><option value="horizontal">橫書</option><option value="vertical">直書</option></select>
+                            </label>
+                            <button id="hand_cover" class="button-outline" type="button">手寫封面</button>
+                            <label>語言
+                                <select id="book_language">
+                                    <option value="zh-TW">繁體中文（zh-TW）</option>
+                                    <option value="zh-CN">簡體中文（zh-CN）</option>
+                                    <option value="en">英文（en）</option>
+                                </select>
+                            </label>
+                            <label>出版者（可空）
+                                <input id="book_publisher" type="text" autocomplete="off" />
+                            </label>
+                            <label>簡介（可空）
+                                <textarea id="book_description" rows="3"></textarea>
+                            </label>
+                            <label>版權資訊（可空）
+                                <textarea id="book_rights" rows="2" placeholder="例如：Copyright © 2026 作者筆名"></textarea>
+                            </label>
+                            <label>封面（JPG／PNG，可空）
+                                <input id="cover_file_input" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" />
+                            </label>
+                            <div class="cover-area">
+                                <img id="cover_preview" alt="目前封面" hidden />
+                                <button id="remove_cover_button" class="button-outline" type="button" hidden>移除封面</button>
+                            </div>
+                        </div>
+                    </details>
+
+                    <details id="import_details" class="panel">
+                        <summary>貼上文字／匯入 TXT</summary>
+                        <div class="panel-inner">
+                            <label>選擇 TXT（可一次多選；UTF-8／Big5）
+                                <input id="txt_file_input" type="file" accept=".txt,text/plain" multiple />
+                            </label>
+                            <label>讀取編碼
+                                <select id="txt_encoding">
+                                    <option value="utf-8">UTF-8</option>
+                                    <option value="big5">Big5</option>
+                                </select>
+                            </label>
+                            <p id="txt_selection_status" class="hint" aria-live="polite">尚未選取 TXT</p>
+                            <div class="action-row">
+                                <button id="batch_import_button" class="button-outline" type="button">批次匯入所選 TXT（各檔一章）</button>
+                            </div>
+                            <label>原稿文字
+                                <textarea id="import_text" rows="9" placeholder="從三星筆記複製並貼在這裡……"></textarea>
+                            </label>
+
+                            <div class="action-row">
+                                <button id="auto_import_button" type="button">自動辨識章節並匯入</button>
+                                <button id="plain_import_button" class="button-outline" type="button">原樣新增成一頁</button>
+                            </div>
+                        </div>
+                    </details>
+
+                    <details class="panel">
+                        <summary>排版範本／歷史版本／素材</summary>
+                        <div class="panel-inner">
+                            <div class="action-row">
+                                <button id="default_format" class="button-outline" type="button">全書預設</button>
+                                <button id="save_template" class="button-outline" type="button">儲存範本</button>
+                                <button id="use_template" class="button-outline" type="button">套用範本</button>
+                                <button id="make_snapshot" class="button-outline" type="button">建立還原點</button>
+                                <button id="show_snapshots" class="button-outline" type="button">歷史版本</button>
+                                <button id="show_assets" class="button-outline" type="button">素材庫</button>
+                                <button id="check_book" class="button-outline" type="button">檢查書籍</button>
+                                <button id="resume_section" class="button-outline" type="button">上次章節</button>
+                            </div>
+                        </div>
+                    </details>
+                    <section class="section-list-wrapper">
+                        <div class="section-heading">
+                            <h3>章節與內頁</h3>
+                            <span id="book_word_count" class="muted"></span>
+                        </div>
+                        <div class="action-row">
+                            <button id="add_chapter_button" class="button-outline" type="button">＋ 新增章節</button>
+                            <button id="add_page_button" class="button-outline" type="button">＋ 新增內頁／番外</button>
+                            <button id="add_group_button" class="button-outline" type="button">＋ 目錄分類</button>
+                        </div>
+                        <label class="checkbox-line">
+                            <input id="generate_toc_page" type="checkbox" />
+                            匯出時自動產生目錄內頁
+                        </label>
+
+                        <details id="toc_style_details" class="panel">
+                            <summary>目錄樣式與即時預覽</summary>
+                            <div class="panel-inner">
+
+                                <div class="editor-options">
+                                    <label>目錄文字顏色
+                                        <input id="toc_color" type="color" value="#242424" />
+                                    </label>
+                                    <label>目錄標題大小（em）
+                                        <input id="toc_heading_size" type="number" min="1" max="3" step="0.1" value="1.5" />
+                                    </label>
+                                    <label>章節文字大小（em）
+                                        <input id="toc_link_size" type="number" min="0.8" max="2.5" step="0.1" value="1" />
+                                    </label>
+                                    <label>章節行距
+                                        <input id="toc_line_height" type="number" min="1" max="3" step="0.1" value="1.8" />
+                                    </label>
+                                    <label>章節間距（em）
+                                        <input id="toc_item_gap" type="number" min="0" max="3" step="0.1" value="0.5" />
+                                    </label>
+                                    <label>章節縮排（em）
+                                        <input id="toc_indent" type="number" min="0" max="5" step="0.1" value="0" />
+                                    </label>
+                                    <label>對齊方式
+                                        <select id="toc_align">
+                                            <option value="left">靠左</option>
+                                            <option value="center">置中</option>
+                                            <option value="right">靠右</option>
+                                        </select>
+                                    </label>
+                                    <label class="checkbox-line toc-underline-control">
+                                        <input id="toc_underline" type="checkbox" />
+                                        顯示連結底線
+                                    </label>
+                                </div>
+                                <label for="toc_custom_css">進階：自訂目錄 CSS（可空）</label>
+                                <textarea id="toc_custom_css" rows="7" maxlength="12000" spellcheck="false" ></textarea>
+
+                                <p id="toc_css_error" class="hint" role="status" hidden></p>
+                                <div class="action-row">
+                                    <button id="toc_reset_button" class="button-outline" type="button">恢復預設目錄樣式</button>
+                                </div>
+
+                                <div id="toc_preview" class="toc-preview"></div>
+                                <p id="toc_preview_jump" class="hint" aria-live="polite"></p>
+                            </div>
+                        </details>
+
+                        <input id="section_search" placeholder="搜尋章節" aria-label="搜尋章節" />
+                        <div class="action-row">
+                            <button id="batch_mode" class="button-outline" type="button" aria-pressed="false">批次管理</button>
+                            <button id="batch_select" class="button-outline" type="button" hidden>全選／取消全選</button>
+                            <button id="batch_action" class="button-outline" type="button" hidden>處理所選章節</button>
+                            <span id="batch_count" class="muted" hidden></span>
+                        </div>
+                        <div id="sections_list" class="row-list"></div>
+                        <p id="sections_empty" class="muted" hidden>尚無章節</p>
+                    </section>
+
+                    <details id="search_details" class="panel">
+                        <summary>全書搜尋與取代</summary>
+                        <div class="panel-inner">
+                            <label>尋找
+                                <input id="search_text" type="text" autocomplete="off" />
+                            </label>
+                            <label>取代為
+                                <input id="replace_text" type="text" autocomplete="off" />
+                            </label>
+                            <div class="action-row">
+                                <button id="search_button" class="button-outline" type="button">搜尋整本書</button>
+                                <button id="replace_all_button" class="button-outline" type="button">全書取代</button>
+                            </div>
+                            <div id="search_results" aria-live="polite"></div>
+                        </div>
+                    </details>
+
+                </section>
+
+                <section id="editor_view" class="view" hidden>
+                    <div class="top-row">
+                        <button id="editor_back_button" class="text-button" type="button">← 取消編輯</button>
+                        <span id="editor_save_status" class="muted" aria-live="polite">未修改</span>
+                    </div>
+                    <label>章節／內頁／目錄分類名稱
+                        <input id="section_title" type="text" autocomplete="off" />
+                    </label>
+                    <label>隸屬於哪個上層（可空）
+                        <select id="section_parent"></select>
+                    </label>
+                    <p id="section_parent_hint" class="hint"></p>
+                    <div id="section_content_fields">
+                        <div class="editor-options">
+                            <label>首行縮排
+                                <select id="section_indent">
+                                    <option value="preserve">保留原稿空格</option>
+                                    <option value="css">CSS 縮排 2 字</option>
+                                    <option value="none">不縮排</option>
+                                </select>
+                            </label>
+                            <label>對齊
+                                <select id="section_align">
+                                    <option value="left">靠左</option>
+                                    <option value="justify">左右對齊</option>
+                                    <option value="center">置中</option>
+                                    <option value="right">靠右</option>
+                                </select>
+                            </label>
+                            <label>行距
+                                <select id="section_line_height">
+                                    <option value="1.4">1.4</option>
+                                    <option value="1.6">1.6</option>
+                                    <option value="1.8">1.8</option>
+                                    <option value="2.0">2.0</option>
+                                </select>
+                            </label>
+                            <label>段距
+                                <select id="section_gap">
+                                    <option value="0">0</option>
+                                    <option value="0.5">0.5 字</option>
+                                    <option value="1">1 字</option>
+                                </select>
+                            </label>
+                        </div>
+                        <label class="checkbox-line">
+                            <input id="section_in_toc" type="checkbox" />
+                            列在 EPUB 目錄中
+                        </label>
+                        <label class="editor-label" for="section_body">正文（可直接改字、加字或刪除）</label>
+                        <textarea id="section_body" rows="18" spellcheck="false" placeholder="在這裡輸入內容……"></textarea>
+                        <div class="editor-footer">
+                            <span id="section_char_count" class="muted"></span>
+                            <button id="manual_split_button" class="button-outline" type="button">以游標所在行分章</button>
+                        </div>
+                        <details id="illustration_details" class="panel">
+                            <summary>本章插圖（可空）</summary>
+                            <div class="panel-inner">
+
+                                <label>選擇插圖
+                                    <input id="illustration_file_input" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" />
+                                </label>
+                                <label>插入位置
+                                    <select id="illustration_position">
+                                        <option value="cursor">正文游標所在行之後</option>
+                                        <option value="start">章首（標題之後）</option>
+                                        <option value="end">章尾</option>
+                                    </select>
+                                </label>
+                                <div class="action-row">
+                                    <button id="add_illustration_button" class="button-outline" type="button">插入圖片</button>
+                                </div>
+
+                                <div class="action-row">
+                                    <button id="hand_insert" class="button-outline" type="button">直接手寫</button>
+                                    <button id="hand_title" class="button-outline" type="button">手寫標題</button>
+                                    <button id="reuse_asset" class="button-outline" type="button">選用素材</button>
+                                </div>
+                                <div id="illustrations_list" class="illustrations-list"></div>
+                            </div>
+                        </details>
+
+                        <details class="panel">
+                            <summary>腳註</summary>
+                            <div class="panel-inner">
+                                <button id="add_note" type="button" class="button-outline">游標插入腳註</button>
+                                <div id="notes_list"></div>
+                            </div>
+                        </details>
+                        <details id="preview_details" class="panel">
+                            <summary>預覽本章排版</summary>
+                            <div id="section_preview" class="epub-preview"></div>
+                        </details>
+                    </div>
+                    <div class="action-row">
+                        <button id="editor_save_button" type="button">儲存</button>
+                        <button id="editor_cancel_button" class="button-outline" type="button">取消</button>
+                    </div>
+
+                </section>
+                <section id="preview_view" class="view" hidden>
+                    <div class="action-row">
+                        <button id="preview_back" type="button" class="button-outline">← 返回編輯</button>
+                        <button id="preview_download" type="button" disabled>匯出 EPUB</button>
+                    </div>
+                    <input id="epub_filename" aria-label="下載檔名" placeholder="EPUB 檔名" />
+                    <div class="action-row">
+                        <button id="preview_toc_open" class="button-outline" type="button" aria-haspopup="dialog">目錄</button>
+                        <button id="preview_prev" type="button" class="button-outline">上一頁</button>
+                        <button id="preview_next" type="button" class="button-outline">下一頁</button>
+                        <button id="preview_smaller" type="button" class="button-outline">A−</button>
+                        <button id="preview_larger" type="button" class="button-outline">A＋</button>
+                    </div>
+                    <iframe id="preview_frame" sandbox="allow-same-origin" title="EPUB 成品" referrerpolicy="no-referrer"></iframe>
+                    <p><span id="preview_version" class="muted"></span> · <span id="preview_status" role="status"></span></p>
+                    <dialog id="preview_toc_dialog" aria-labelledby="preview_toc_heading">
+                        <div class="preview-toc-header">
+                            <strong id="preview_toc_heading">目錄</strong>
+                            <button id="preview_toc_close" class="button-outline" type="button">關閉</button>
+                        </div>
+                        <nav id="preview_toc_list" aria-label="EPUB 目錄"></nav>
+                    </dialog>
+                </section>
+
+            <dialog id="work_dialog"><div id="work_content"></div><button id="work_close" class="button-outline" type="button">關閉</button></dialog>
+            <dialog id="hand_dialog">
+                <div class="editor-options">
+                    <label>畫布比例<select id="hand_ratio"><option value="2">橫式 2:1</option><option value="1">正方形</option><option value="0.5">直式 1:2</option><option value="0.7">封面 7:10</option></select></label>
+                    <label>筆色<input id="hand_color" type="color" value="#222222" /></label>
+                    <label>筆寬<input id="hand_width" type="range" min="2" max="60" value="12" /></label>
+                    <label>背景<select id="hand_background"><option value="transparent">透明</option><option value="#ffffff">白</option><option value="#222222">黑</option></select></label>
+                </div>
+                <canvas id="hand_canvas" aria-label="手寫畫布"></canvas>
+                <div class="action-row">
+                    <button id="hand_undo" type="button">復原</button><button id="hand_redo" type="button">重做</button>
+                    <button id="hand_eraser" type="button">橡皮擦</button><button id="hand_clear" type="button">清空</button>
+                    <button id="hand_dark" type="button">深淺背景</button>
+                </div>
+                <label class="checkbox-line"><input id="hand_crop" type="checkbox" />裁切留白</label>
+                <div class="action-row">
+                    <button id="hand_accept" type="button">插入圖片</button><button id="hand_download" type="button" class="button-outline">下載 PNG</button><button id="hand_cancel" type="button" class="button-outline">取消</button>
+                </div>
+            </dialog>
+            <div id="notification" class="notification" role="status" hidden></div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="sbs-signature sbs-footer" aria-label="品牌與創作者">
+      <a class="sbs-footer-brand" href="https://stillnessbyslowly.com/" aria-label="慢慢｜Stillness by Slowly 主站">
+        <span class="sbs-signature-mark">慢 慢</span>
+        <span class="sbs-signature-separator" aria-hidden="true">|</span>
+        <span class="sbs-signature-name">Stillness by Slowly</span>
+      </a>
+      <a class="sbs-footer-author" href="https://www.threads.com/@xiayian505" target="_blank" rel="noopener noreferrer" aria-label="夏熠安的個人頁">夏熠安</a>
+    </footer>
+  </main>
+</body>
+</html>
