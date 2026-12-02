@@ -29,6 +29,11 @@
         id: "legacy_reader",
         title: "EPUB 閱讀器",
         href: "https://desk.stillnessbyslowly.com/sbs_reader/"
+      },
+      {
+        id: "font_v1",
+        title: "慢慢造字",
+        href: "https://desk.stillnessbyslowly.com/slow_font_v1/"
       }
     ]
   };

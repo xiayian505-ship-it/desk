@@ -1,40 +1,8 @@
-/* 慢慢製書室｜必要結構
- * 導覽是獨立頁面之間的原生連結，不是假裝成同頁 Tabs。
- * Outline Framework 仍負責主要外框；以下提供離線時的基本尺寸與留白。
+/* 慢慢製書室｜功能必要樣式
+ * 頁面骨架與分隔線由 SBS Framework outline 提供。
+ * 導覽使用獨立頁面之間的原生連結，不重複定義框架外觀。
  */
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
 
 [hidden] {
   display: none !important;
-}
-
-.book-page {
-  width: min(calc(100% - 32px), var(--outline-max-width, 850px));
-  margin-inline: auto;
-}
-
-.book-page .page-heading {
-  padding-top: var(--outline-title-top, 55px);
-  padding-bottom: var(--outline-title-bottom, 26px);
-}
-
-.book-nav {
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  padding-top: 17px;
-}
-
-.book-content {
-  padding-top: var(--outline-content-top, 34px);
-  padding-bottom: var(--outline-content-bottom, 56px);
-}
-
-.book-page .sbs-footer {
-  border-top: 1px solid var(--line);
-  padding-top: 20px;
 }

@@ -1,0 +1,2195 @@
+<!doctype html>
+<html lang="zh-Hant">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#f5f3ef" />
+        <title>慢慢造字｜手寫字型製作器</title>
+        <style>
+            :root {
+                color-scheme: light;
+                --paper: #f6f4ef;
+                --card: #fffefa;
+                --ink: #283137;
+                --muted: #798184;
+                --line: #e5e4df;
+                --accent: #a65348;
+                --accent-dark: #824037;
+                --soft: #f4eae5;
+                --green: #4d7567;
+                --radius: 20px;
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            html {
+                scroll-behavior: smooth;
+            }
+
+            body {
+                margin: 0;
+                background: var(--paper);
+                font-family: system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+                color: var(--ink);
+                font-size: 15px;
+                line-height: 1.65;
+                -webkit-font-smoothing: antialiased;
+            }
+
+            button,input,textarea {
+                font: inherit;
+            }
+
+            button {
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            button:disabled {
+                cursor: not-allowed;
+                opacity: .4;
+            }
+
+            button:focus-visible,input:focus-visible,textarea:focus-visible {
+                outline: 3px solid #d6a195;
+                outline-offset: 2px;
+            }
+
+            .shell {
+                max-width: 1120px;
+                margin: auto;
+                padding: 0 28px 70px;
+            }
+
+            .topbar {
+                height: 83px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                border-bottom: 1px solid #e8e6e0;
+            }
+
+            .brand {
+                display: flex;
+                align-items: center;
+                gap: 13px;
+                font-weight: 750;
+                font-size: 18px;
+                letter-spacing: .09em;
+            }
+
+            .brand-icon {
+                width: 40px;
+                height: 40px;
+                background: var(--ink);
+                color: white;
+                border-radius: 13px;
+                display: grid;
+                place-items: center;
+                font-family: serif;
+                font-size: 22px;
+            }
+
+            .top-note {
+                color: var(--muted);
+                font-size: 12px;
+                letter-spacing: .05em;
+            }
+
+            .hero {
+                padding: 38px 0 27px;
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-end;
+                gap: 15px;
+            }
+
+            .eyebrow {
+                font-size: 12px;
+                letter-spacing: .19em;
+                color: var(--accent);
+                font-weight: 750;
+                margin: 0 0 6px;
+            }
+
+            .hero h1 {
+                font-size: clamp(25px,3.2vw,34px);
+                letter-spacing: .025em;
+                line-height: 1.35;
+                margin: 0 0 8px;
+                font-weight: 730;
+            }
+
+            .hero p:last-child {
+                margin: 0;
+                color: var(--muted);
+                font-size: 14px;
+            }
+
+            .hero-art {
+                font-family: serif;
+                color: #c8b8ad;
+                font-size: 42px;
+                letter-spacing: .1em;
+                white-space: nowrap;
+                transform: rotate(-6deg);
+                padding: 0 10px 5px;
+            }
+
+            .layout {
+                display: grid;
+                grid-template-columns: minmax(0,1fr) minmax(320px,.86fr);
+                gap: 20px;
+                align-items: start;
+            }
+
+            .card {
+                background: var(--card);
+                border: 1px solid var(--line);
+                border-radius: var(--radius);
+                box-shadow: 0 7px 25px #35414a07;
+                overflow: hidden;
+            }
+
+            .card-head {
+                padding: 24px 25px 0;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .card-head h2 {
+                margin: 0;
+                font-size: 17px;
+                letter-spacing: .025em;
+            }
+
+            .section-no {
+                font-size: 11px;
+                color: var(--accent);
+                font-weight: 800;
+                margin-right: 12px;
+                letter-spacing: .11em;
+            }
+
+            .section-count {
+                font-size: 12px;
+                color: var(--muted);
+            }
+
+            .card-body {
+                padding: 20px 25px 25px;
+            }
+
+            .fields {
+                display: grid;
+                grid-template-columns: minmax(0,1fr) 114px;
+                gap: 14px;
+                margin: 0 0 19px;
+            }
+
+            .field label {
+                display: block;
+                margin: 0 0 6px;
+                font-size: 12px;
+                font-weight: 700;
+                color: #606b70;
+            }
+
+            .field input,.preview-input {
+                display: block;
+                width: 100%;
+                background: #fff;
+                border: 1px solid #deded7;
+                border-radius: 10px;
+                padding: 10px 12px;
+                min-height: 46px;
+                color: var(--ink);
+                outline: none;
+                transition: border-color .2s;
+            }
+
+            .field input:focus,.preview-input:focus {
+                border-color: #ad695f;
+                box-shadow: 0 0 0 3px #af76601e;
+            }
+
+            .field input.char-field {
+                font-size: 23px;
+                text-align: center;
+                font-weight: 650;
+                line-height: 1.15;
+            }
+
+            .canvas-holder {
+                position: relative;
+                isolation: isolate;
+                border: 1px solid #dddbd5;
+                background: #fff;
+                border-radius: 14px;
+                overflow: hidden;
+                box-shadow: inset 0 2px 8px #00000005;
+            }
+
+            .canvas-holder:after {
+                pointer-events: none;
+                content: "";
+                position: absolute;
+                inset: 0;
+                border-radius: 14px;
+                box-shadow: inset 0 0 0 1px #ffffff98;
+            }
+
+            #drawCanvas {
+                display: block;
+                touch-action: none;
+                user-select: none;
+                width: 100%;
+                aspect-ratio: 1/1;
+                cursor: crosshair;
+            }
+
+            .canvas-label {
+                position: absolute;
+                top: 12px;
+                left: 14px;
+                pointer-events: none;
+                font-size: 11px;
+                color: #b1aaa4;
+                letter-spacing: .06em;
+            }
+
+            .canvas-tip {
+                font-size: 12px;
+                color: var(--muted);
+                text-align: center;
+                margin: 11px 0 17px;
+            }
+
+            .brush-row {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                margin-bottom: 18px;
+            }
+
+            .brush-row label {
+                font-size: 12px;
+                color: #606b70;
+                white-space: nowrap;
+                font-weight: 650;
+            }
+
+            .brush-row input {
+                width: 100%;
+                height: 5px;
+                accent-color: var(--accent);
+                cursor: pointer;
+            }
+
+            .brush-size {
+                min-width: 37px;
+                text-align: right;
+                color: var(--muted);
+                font-variant-numeric: tabular-nums;
+                font-size: 12px;
+            }
+
+            .btn-row {
+                display: flex;
+                gap: 9px;
+                flex-wrap: wrap;
+            }
+
+            .btn {
+                border-radius: 11px;
+                padding: 11px 15px;
+                min-height: 44px;
+                border: 1px solid #dcdedc;
+                background: white;
+                color: var(--ink);
+                font-weight: 650;
+                font-size: 13px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                transition: transform .12s,background-color .15s;
+            }
+
+            .btn:active:not(:disabled) {
+                transform: translateY(1px);
+            }
+
+            .btn:hover:not(:disabled) {
+                background: #f8f6f2;
+            }
+
+            .btn-primary {
+                border-color: var(--ink);
+                background: var(--ink);
+                color: white;
+            }
+
+            .btn-primary:hover:not(:disabled) {
+                background: #455057;
+            }
+
+            .btn-accent {
+                border-color: var(--accent);
+                background: var(--accent);
+                color: white;
+            }
+
+            .btn-accent:hover:not(:disabled) {
+                background: var(--accent-dark);
+            }
+
+            .btn-light {
+                background: var(--soft);
+                border-color: #efdfd7;
+                color: var(--accent-dark);
+            }
+
+            .btn-light:hover:not(:disabled) {
+                background: #ecdbd1;
+            }
+
+            .save-btn {
+                flex: 1;
+                min-width: 130px;
+            }
+
+            .stack {
+                display: grid;
+                gap: 20px;
+            }
+
+            .small-note {
+                color: var(--muted);
+                font-size: 12px;
+                margin: 13px 0 0;
+            }
+
+            .gallery {
+                display: grid;
+                grid-template-columns: repeat(4,minmax(0,1fr));
+                gap: 9px;
+                max-height: 345px;
+                overflow: auto;
+                scrollbar-gutter: stable;
+                padding: 2px;
+            }
+
+            .glyph-btn {
+                border: 1px solid #e3e1da;
+                background: #fff;
+                min-width: 0;
+                border-radius: 12px;
+                aspect-ratio: 1/1.06;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                gap: 0;
+                position: relative;
+            }
+
+            .glyph-btn:hover {
+                border-color: #c8aaa0;
+            }
+
+            .glyph-btn.selected {
+                outline: 2px solid var(--accent);
+                outline-offset: -2px;
+                background: #fffbf8;
+            }
+
+            .glyph-btn svg {
+                display: block;
+                width: 76%;
+                height: 76%;
+                overflow: visible;
+            }
+
+            .glyph-btn .tag {
+                position: absolute;
+                right: 7px;
+                bottom: 5px;
+                color: #aaa09b;
+                font-size: 11px;
+            }
+
+            .empty-gallery {
+                grid-column: 1/-1;
+                border: 1px dashed #dcd9d0;
+                border-radius: 14px;
+                min-height: 165px;
+                display: grid;
+                place-content: center;
+                text-align: center;
+                color: var(--muted);
+                padding: 20px;
+                gap: 5px;
+                font-size: 13px;
+            }
+
+            .empty-gallery .symbol {
+                font-size: 36px;
+                color: #d0bcb3;
+                font-family: serif;
+            }
+
+            .preview-panel {
+                margin-top: 15px;
+                min-height: 116px;
+                border: 1px solid #e6e5e0;
+                background: #fff;
+                border-radius: 13px;
+                padding: 18px 17px;
+                overflow-wrap: anywhere;
+                white-space: pre-wrap;
+                word-break: break-word;
+                font-size: 30px;
+                line-height: 1.75;
+                color: #273137;
+            }
+
+            .export-card .card-body {
+                padding-top: 15px;
+            }
+
+            .export-line {
+                display: flex;
+                gap: 13px;
+                align-items: center;
+                flex-wrap: wrap;
+            }
+
+            .export-btn {
+                min-width: 170px;
+            }
+
+            .export-desc {
+                color: var(--muted);
+                font-size: 12px;
+                flex: 1;
+            }
+
+            .backup-row {
+                display: flex;
+                gap: 12px;
+                border-top: 1px solid var(--line);
+                margin-top: 21px;
+                padding-top: 17px;
+                align-items: center;
+                flex-wrap: wrap;
+            }
+
+            .text-action {
+                background: none;
+                border: 0;
+                color: #687276;
+                padding: 2px 0;
+                text-decoration: underline;
+                text-decoration-color: #c6c5c1;
+                text-underline-offset: 4px;
+                font-size: 12px;
+            }
+
+            .text-action:hover {
+                color: var(--accent);
+            }
+
+            .backup-detail {
+                margin-left: auto;
+                font-size: 11px;
+                color: #a1a4a3;
+            }
+
+            .footer {
+                padding: 24px 2px 0;
+                font-size: 12px;
+                color: #9a9c9b;
+                display: flex;
+                justify-content: space-between;
+                gap: 12px;
+            }
+
+            .toast {
+                position: fixed;
+                bottom: calc(22px + env(safe-area-inset-bottom));
+                left: 50%;
+                transform: translate(-50%,15px);
+                background: #273139;
+                color: white;
+                padding: 12px 20px;
+                border-radius: 13px;
+                box-shadow: 0 8px 30px #0002;
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity .25s,transform .25s;
+                z-index: 20;
+                text-align: center;
+                max-width: min(94vw,470px);
+                font-size: 13px;
+            }
+
+            .toast.visible {
+                opacity: 1;
+                transform: translate(-50%,0);
+            }
+
+            .warn {
+                color: #9a5444;
+            }
+
+            .sr {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip: rect(0,0,0,0);
+            }
+
+            .stacked-export {
+                display: grid;
+                gap: 14px;
+            }
+
+            .png-tool-grid {
+                display: grid;
+                grid-template-columns: minmax(0,1fr);
+                gap: 14px;
+            }
+
+            .helper {
+                font-size: 12px;
+                color: var(--muted);
+                margin: 6px 0 0;
+            }
+
+            .tool-actions {
+                display: grid;
+                grid-template-columns: repeat(2,minmax(0,1fr));
+                gap: 10px;
+            }
+
+            .tool-actions .btn {
+                width: 100%;
+            }
+
+            .export-subtitle {
+                font-size: 13px;
+                font-weight: 700;
+                color: #606b70;
+                margin: 4px 0 0;
+            }
+
+            .inline-note {
+                font-size: 12px;
+                color: var(--muted);
+            }
+
+            .export-box {
+                border: 1px solid var(--line);
+                border-radius: 14px;
+                padding: 16px;
+                background: #fffdf9;
+            }
+
+            .export-box + .export-box {
+                margin-top: 2px;
+            }
+
+            .mini-list {
+                margin: 8px 0 0;
+                padding-left: 18px;
+                color: var(--muted);
+                font-size: 12px;
+            }
+
+            .mini-list li+li {
+                margin-top: 3px;
+            }
+
+            .export-split {
+                display: grid;
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .text-grid {
+                display: grid;
+                gap: 8px;
+            }
+
+            .text-grid .preview-input {
+                margin: 0;
+            }
+
+            .hint-tag {
+                display: inline-block;
+                padding: 4px 8px;
+                border-radius: 999px;
+                background: var(--soft);
+                color: var(--accent-dark);
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: .03em;
+            }
+
+            .note-line {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+
+            @media(max-width:770px) {
+                .layout {
+                    grid-template-columns: 1fr;
+                }
+                .shell {
+                    padding: 0 17px 50px;
+                }
+                .topbar {
+                    height: 66px;
+                }
+                .hero {
+                    padding: 30px 3px 23px;
+                }
+                .hero-art {
+                    display: none;
+                }
+                .card-head {
+                    padding: 20px 19px 0;
+                }
+                .card-body {
+                    padding: 18px 19px 21px;
+                }
+                .gallery {
+                    grid-template-columns: repeat(5,minmax(0,1fr));
+                    max-height: 260px;
+                }
+                .footer {
+                    display: block;
+                    padding-top: 28px;
+                }
+                .footer span+span:before {
+                    content: " · ";
+                }
+            }
+
+            @media(max-width:440px) {
+                .fields {
+                    grid-template-columns: minmax(0,1fr) 88px;
+                    gap: 10px;
+                }
+                .btn-row .btn {
+                    padding: 10px 12px;
+                }
+                .gallery {
+                    grid-template-columns: repeat(4,minmax(0,1fr));
+                }
+                .top-note {
+                    font-size: 11px;
+                }
+                .export-line {
+                    align-items: stretch;
+                }
+                .export-btn {
+                    width: 100%;
+                }
+                .backup-detail {
+                    margin: 0;
+                    width: 100%;
+                }
+                .tool-actions {
+                    grid-template-columns: 1fr;
+                }
+            }
+
+            @media(prefers-reduced-motion:reduce) {
+                * {
+                    transition: none!important;
+                    scroll-behavior: auto!important;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="shell">
+            <header class="topbar">
+                <div class="brand"><span class="brand-icon" aria-hidden="true">慢</span>慢慢造字</div>
+                <div class="top-note">HANDWRITING STUDIO · 01</div>
+            </header>
+            <section class="hero">
+                <div>
+                    <p class="eyebrow">YOUR OWN HANDWRITING</p>
+                    <h1>把字，寫成自己的樣子。</h1>
+                    <p>一字一字慢慢寫，最後變成真正能安裝的字型。</p>
+                </div>
+                <div class="hero-art" aria-hidden="true">字 · 手</div>
+            </section>
+            <main class="layout">
+                <section class="card" aria-labelledby="drawTitle">
+                    <div class="card-head">
+                        <h2 id="drawTitle"><span class="section-no">01</span>手寫區</h2>
+                        <span class="section-count" id="saveStatus">尚未儲存</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="fields">
+                            <div class="field">
+                                <label for="fontName">字型名稱</label>
+                                <input id="fontName" type="text" value="慢慢造字" maxlength="40" autocomplete="off">
+                            </div>
+                            <div class="field">
+                                <label for="charInput">要寫的字</label>
+                                <input
+                                    class="char-field"
+                                    id="charInput"
+                                    type="text"
+                                    value="慢"
+                                    aria-label="要寫的字"
+                                    autocomplete="off"
+                                    spellcheck="false"
+                                >
+                            </div>
+                        </div>
+                        <div class="canvas-holder">
+                            <span class="canvas-label">田字格 · <span id="editingChar">慢</span></span>
+                            <canvas id="drawCanvas" aria-label="在此用滑鼠、觸控筆或手指手寫字形"></canvas>
+                        </div>
+                        <p class="canvas-tip">直接在格子裡寫字 · 滑鼠／手指／觸控筆皆可</p>
+                        <div class="brush-row">
+                            <label for="brush">筆畫粗細</label>
+                            <input id="brush" type="range" min="8" max="40" step="2" value="22">
+                            <span class="brush-size" id="brushLabel">22 px</span>
+                        </div>
+                        <div class="btn-row">
+                            <button id="undoBtn" class="btn" type="button">↶ 復原</button>
+                            <button id="clearBtn" class="btn" type="button">清空</button>
+                            <button id="saveBtn" class="btn btn-primary save-btn" type="button">儲存這個字</button>
+                        </div>
+                        <p class="small-note">要修改舊字，可在右邊字庫點選它。清空畫布不會刪掉已儲存的字，直到你重新儲存。</p>
+                    </div>
+                </section>
+                <div class="stack">
+                    <section class="card" aria-labelledby="galleryTitle">
+                        <div class="card-head">
+                            <h2 id="galleryTitle"><span class="section-no">02</span>我的字庫</h2>
+                            <span class="section-count" id="glyphCount">0 個字</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="gallery" id="gallery">
+                                <div class="empty-gallery">
+                                    <div class="symbol">✎</div>
+                                    <div>字庫還是空的<br>從第一個字開始吧！</div>
+                                </div>
+                            </div>
+                            <div class="btn-row" style="margin-top:15px">
+                                <button id="deleteBtn" class="btn" type="button" disabled>刪除目前字形</button>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="card" aria-labelledby="previewTitle">
+                        <div class="card-head">
+                            <h2 id="previewTitle"><span class="section-no">03</span>字型預覽</h2>
+                            <span class="section-count">缺字以預設字型顯示</span>
+                        </div>
+                        <div class="card-body">
+                            <label class="sr" for="previewInput">輸入想預覽的文字</label>
+                            <input
+                                id="previewInput"
+                                class="preview-input"
+                                value="慢慢造字"
+                                aria-label="輸入想預覽的文字"
+                                placeholder="輸入一段文字看看"
+                            >
+                            <div class="preview-panel" id="previewPane">慢慢造字</div>
+                            <p class="small-note">預覽只會使用字庫中<strong>已儲存</strong>的字。</p>
+                        </div>
+                    </section>
+                    <section class="card export-card" aria-labelledby="exportTitle">
+                        <div class="card-head">
+                            <h2 id="exportTitle"><span class="section-no">04</span>輸出字型</h2>
+                        </div>
+                        <div class="card-body">
+                            <div class="export-line">
+                                <button id="exportBtn" class="btn btn-accent export-btn" type="button" disabled>↓ 下載 TTF 字型</button>
+                                <div class="export-desc">只輸出寫好的字；未造的字會由使用的軟體自行替補。</div>
+                            </div>
+                            <div class="backup-row">
+                                <button id="backupBtn" type="button" class="text-action">備份字庫 JSON</button>
+                                <button id="restoreBtn" type="button" class="text-action">還原字庫</button>
+                                <input id="restoreFile" type="file" accept=".json,application/json" hidden>
+                                <span class="backup-detail">手寫資料保存在這台裝置的瀏覽器</span>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="card export-card" aria-labelledby="pngTitle">
+                        <div class="card-head">
+                            <h2 id="pngTitle"><span class="section-no">05</span>輸出 PNG</h2>
+                        </div>
+                        <div class="card-body stacked-export">
+                            <div class="export-box">
+                                <div class="note-line">
+                                    <div class="export-subtitle">單一字 PNG</div>
+                                    <span class="hint-tag">透明背景</span>
+                                </div>
+                                <p class="helper">下載目前正在編輯的字；如果畫布上有尚未儲存的筆畫，也可以直接輸出。</p>
+                                <div class="tool-actions">
+                                    <button id="pngSingleBtn" class="btn" type="button">↓ 下載目前字 PNG</button>
+                                </div>
+                            </div>
+                            <div class="export-box">
+                                <div class="export-subtitle">多個字一張 PNG</div>
+                                <div class="text-grid">
+                                    <input
+                                        id="pngTextInput"
+                                        class="preview-input"
+                                        value="慢慢造字"
+                                        aria-label="輸入想輸出 PNG 的文字"
+                                        placeholder="例如：慢慢造字"
+                                    >
+                                    <p class="helper">輸入多個字後，合成為一張透明背景 PNG。會依輸入順序橫向排列。</p>
+                                    <div class="tool-actions">
+                                        <button id="pngLineBtn" class="btn" type="button">↓ 下載文字合圖 PNG</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="export-box">
+                                <div class="export-subtitle">多個字批次 PNG</div>
+                                <p class="helper">把輸入的文字拆成單字，逐字輸出。你可以選擇直接批次下載多張 PNG，或一次打包成 ZIP。</p>
+                                <div class="tool-actions">
+                                    <button id="pngBatchBtn" class="btn" type="button">↓ 批次下載單字 PNG</button>
+                                    <button id="pngZipBtn" class="btn" type="button">↓ 下載單字 PNG ZIP</button>
+                                </div>
+                                <ul class="mini-list">
+                                    <li>以字庫中<strong>已儲存</strong>的字為主；若目前畫布上正好是同一個字，也會一併支援。</li>
+                                    <li>若輸入中含有尚未造好的字，系統會提示並略過。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </main>
+            <footer class="footer"><span>慢慢造字 · 一筆一畫，都是你的字</span><span>不需登入 · 不會上傳筆跡</span></footer>
+        </div>
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+        <script>
+            // Minimal, dependency-free TrueType builder for hand-drawn outlined strokes.
+            const FontMaker = (() => {
+                const UNITS = 1000;
+                const ADVANCE = 1000;
+                const ASCENT = 880;
+                const DESCENT = -120;
+                const round = Math.round;
+                const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+                function simplifiedPoints(points, tolerance = 1.35) {
+                    if (points.length < 3)
+                        return points.map(p => ({ x: p.x, y: p.y }));
+                    const first = points[0], last = points[points.length - 1];
+                    let max = 0, idx = -1;
+                    const dx = last.x - first.x, dy = last.y - first.y, denom = dx * dx + dy * dy;
+                    for (let i = 1; i < points.length - 1; i++) {
+                        const p = points[i];
+                        let dist;
+                        if (!denom)
+                            dist = Math.hypot(p.x - first.x, p.y - first.y);
+                        else {
+                            const t = clamp(((p.x - first.x) * dx + (p.y - first.y) * dy) / denom, 0, 1);
+                            dist = Math.hypot(p.x - first.x - t * dx, p.y - first.y - t * dy);
+                        }
+                        if (dist > max) {
+                            max = dist;
+                            idx = i;
+                        }
+                    }
+                    if (max > tolerance && idx >= 0) {
+                        const l = simplifiedPoints(points.slice(0, idx + 1), tolerance);
+                        const r = simplifiedPoints(points.slice(idx), tolerance);
+                        return l.slice(0, -1).concat(r);
+                    }
+                    return [first, last].map(p => ({ x: p.x, y: p.y }));
+                }
+                function outlineStroke(stroke) {
+                    const raw = (stroke.points || []).filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+                    if (!raw.length)
+                        return [];
+                    const radius = clamp(stroke.size || 18, 3, 75) / 2;
+                    // RDP prevents huge fonts while preserving characteristic pen movements.
+                    let ps = simplifiedPoints(raw, 1.6);
+                    ps = ps.filter((p, i) => i === 0 || Math.hypot(p.x - ps[i - 1].x, p.y - ps[i - 1].y) > 0.05);
+                    if (ps.length === 1 || Math.hypot(ps[0].x - ps.at(-1).x, ps[0].y - ps.at(-1).y) < 0.05 && ps.length === 2) {
+                        const p = ps[0], circle = [];
+                        for (let i = 0; i < 20; i++) {
+                            const a = -2 * Math.PI * i / 20;
+                            circle.push({ x: p.x + radius * Math.cos(a), y: p.y + radius * Math.sin(a) });
+                        }
+                        return circle;
+                    }
+                    const dirs = [];
+                    for (let i = 0; i < ps.length - 1; i++) {
+                        const dx = ps[i + 1].x - ps[i].x, dy = ps[i + 1].y - ps[i].y;
+                        const len = Math.hypot(dx, dy) || 1;
+                        dirs.push({ x: dx / len, y: dy / len });
+                    }
+                    const left = [], right = [];
+                    for (let i = 0; i < ps.length; i++) {
+                        const d1 = dirs[Math.max(0, i - 1)] || { x: 1, y: 0 };
+                        const d2 = dirs[Math.min(dirs.length - 1, i)] || d1;
+                        let nx1 = -d1.y, ny1 = d1.x, nx2 = -d2.y, ny2 = d2.x;
+                        let ax = nx1 + nx2, ay = ny1 + ny2;
+                        let length = Math.hypot(ax, ay);
+                        if (length < 0.15) {
+                            ax = nx2;
+                            ay = ny2;
+                            length = 1;
+                        }
+                        ax /= length;
+                        ay /= length;
+                        const scale = clamp(1 / (ax * nx2 + ay * ny2 || 1), 1, 1.75);
+                        left.push({ x: ps[i].x + ax * radius * scale, y: ps[i].y + ay * radius * scale });
+                        right.push({ x: ps[i].x - ax * radius * scale, y: ps[i].y - ay * radius * scale });
+                    }
+                    const a0 = Math.atan2(dirs[0].y, dirs[0].x), a1 = Math.atan2(dirs.at(-1).y, dirs.at(-1).x);
+                    const arc = (center, start, end, count) => {
+                        const out = [];
+                        for (let i = 1; i < count; i++) {
+                            const a = start + (end - start) * i / count;
+                            out.push({ x: center.x + radius * Math.cos(a), y: center.y + radius * Math.sin(a) });
+                        }
+                        return out;
+                    };
+                    const vertices = [
+                        ...left,
+                        ...arc(ps.at(-1), a1 + Math.PI / 2, a1 - Math.PI / 2, 10),
+                        ...right.reverse(),
+                        ...arc(ps[0], a0 - Math.PI / 2, a0 - 3 * Math.PI / 2, 10)
+                    ];
+                    return vertices;
+                }
+                function toGlyph(char, strokes) {
+                    const contours = [];
+                    for (const stroke of strokes || []) {
+                        let poly = outlineStroke(stroke);
+                        if (poly.length < 3)
+                            continue;
+                        let p = poly.map(pt => ({ x: clamp(round(80 + pt.x * 1.4), -16383, 16383), y: clamp(round(880 - pt.y * 1.4), -16383, 16383) }));
+                        // TrueType outer contours use clockwise winding in Y-up coordinates.
+                        let area = 0;
+                        for (let i = 0; i < p.length; i++) {
+                            const a = p[i], b = p[(i + 1) % p.length];
+                            area += a.x * b.y - b.x * a.y;
+                        }
+                        if (area > 0)
+                            p.reverse();
+                        if (p.length > 1024) {
+                            const factor = Math.ceil(p.length / 1024);
+                            p = p.filter((_, i) => i % factor === 0);
+                        }
+                        contours.push(p);
+                    }
+                    return { char, contours };
+                }
+                function u8(v) {
+                    return v & 255;
+                }
+                class Writer {
+                    constructor() {
+                        this.a = [];
+                    }
+                    u8(v) {
+                        this.a.push(u8(v));
+                        return this;
+                    }
+                    u16(v) {
+                        this.u8(v >>> 8).u8(v);
+                        return this;
+                    }
+                    i16(v) {
+                        return this.u16(v);
+                    }
+                    u32(v) {
+                        this.u16(v >>> 16).u16(v);
+                        return this;
+                    }
+                    i32(v) {
+                        return this.u32(v);
+                    }
+                    ascii(s) {
+                        for (const c of s)
+                            this.u8(c.charCodeAt(0));
+                        return this;
+                    }
+                    bytes(b) {
+                        for (const v of b)
+                            this.a.push(v);
+                        return this;
+                    }
+                    zero(n) {
+                        for (let i = 0; i < n; i++)
+                            this.a.push(0);
+                        return this;
+                    }
+                    pad4() {
+                        while (this.a.length % 4)
+                            this.u8(0);
+                        return this;
+                    }
+                    atU16(pos, v) {
+                        this.a[pos] = (v >>> 8) & 255;
+                        this.a[pos + 1] = v & 255;
+                    }
+                    atU32(pos, v) {
+                        this.atU16(pos, v >>> 16);
+                        this.atU16(pos + 2, v);
+                    }
+                    get length() {
+                        return this.a.length;
+                    }
+                    result() {
+                        return Uint8Array.from(this.a);
+                    }
+                }
+                const sig = s => s;
+                function sum32(bytes) {
+                    let s = 0;
+                    for (let i = 0; i < bytes.length; i += 4) {
+                        s = (s + ((((bytes[i] || 0) << 24) | ((bytes[i + 1] || 0) << 16) | ((bytes[i + 2] || 0) << 8) | (bytes[i + 3] || 0)) >>> 0)) >>> 0;
+                    }
+                    return s >>> 0;
+                }
+                function bounds(points) {
+                    if (!points.length)
+                        return { xMin: 0, yMin: 0, xMax: 0, yMax: 0 };
+                    const xs = points.map(p => p.x), ys = points.map(p => p.y);
+                    return { xMin: Math.min(...xs), yMin: Math.min(...ys), xMax: Math.max(...xs), yMax: Math.max(...ys) };
+                }
+                function glf(g) {
+                    const c = g.contours.filter(x => x.length >= 3);
+                    const all = c.flat(), b = bounds(all), w = new Writer();
+                    w.i16(c.length).i16(b.xMin).i16(b.yMin).i16(b.xMax).i16(b.yMax);
+                    if (c.length) {
+                        let n = 0;
+                        for (const cont of c) {
+                            n += cont.length;
+                            w.u16(n - 1);
+                        }
+                        w.u16(0); // instruction length
+                        for (const point of all)
+                            w.u8(1); // all on-curve, full 16-bit coords
+                        let x = 0, y = 0;
+                        for (const p of all) {
+                            w.i16(p.x - x);
+                            x = p.x;
+                        }
+                        for (const p of all) {
+                            w.i16(p.y - y);
+                            y = p.y;
+                        }
+                    }
+                    w.pad4();
+                    return { bytes: w.result(), bounds: b, points: all.length, contours: c.length };
+                }
+                function buildCmap(mapping) {
+                    // mapping is sorted [unicode, glyphIndex]; supports BMP and full Unicode.
+                    const bmp = mapping.filter(([cp]) => cp < 0xFFFF);
+                    const n = bmp.length + 1, f4 = new Writer();
+                    f4.u16(4).u16(16 + 8 * n).u16(0).u16(n * 2);
+                    const power = 2 ** Math.floor(Math.log2(n));
+                    f4.u16(power * 2).u16(Math.log2(power)).u16(n * 2 - power * 2);
+                    for (const [cp] of bmp)
+                        f4.u16(cp);
+                    f4.u16(0xFFFF).u16(0);
+                    for (const [cp] of bmp)
+                        f4.u16(cp);
+                    f4.u16(0xFFFF);
+                    for (const [cp, gid] of bmp)
+                        f4.u16((gid - cp) & 0xFFFF);
+                    f4.u16(1);
+                    for (let i = 0; i < n; i++)
+                        f4.u16(0);
+                    const f12 = new Writer();
+                    f12.u16(12).u16(0).u32(16 + 12 * mapping.length).u32(0).u32(mapping.length);
+                    for (const [cp, gid] of mapping)
+                        f12.u32(cp).u32(cp).u32(gid);
+                    const cmap = new Writer();
+                    cmap.u16(0).u16(2).u16(3).u16(1).u32(20).u16(3).u16(10).u32(20 + f4.length);
+                    cmap.bytes(f4.result()).bytes(f12.result());
+                    return cmap.result();
+                }
+                function makeName(name) {
+                    const family = (name || '慢慢造字').trim().slice(0, 40) || '慢慢造字';
+                    let hash = 2166136261;
+                    for (const c of family) {
+                        hash ^= c.codePointAt(0);
+                        hash = Math.imul(hash, 16777619);
+                    }
+                    const ps = 'ManManHand-' + (hash >>> 0).toString(16).toUpperCase();
+                    const strings = [
+                        [0, 'Copyright (c) ' + new Date().getFullYear()],
+                        [1, family],
+                        [2, 'Regular'],
+                        [3, ps + ';Version 1.0'],
+                        [4, family + ' Regular'],
+                        [5, 'Version 1.000'],
+                        [6, ps]
+                    ];
+                    const w = new Writer(), storage = new Writer();
+                    w.u16(0).u16(strings.length).u16(6 + strings.length * 12);
+                    for (const [id, str] of strings) {
+                        const enc = new Writer();
+                        for (let i = 0; i < str.length; i++)
+                            enc.u16(str.charCodeAt(i));
+                        w.u16(3).u16(1).u16(1033).u16(id).u16(enc.length).u16(storage.length);
+                        storage.bytes(enc.result());
+                    }
+                    return w.bytes(storage.result()).result();
+                }
+                function buildTTF(charEntries, fontName) {
+                    const entries = [...charEntries].filter(e => e && e.char && e.strokes && e.strokes.length);
+                    const sorted = entries.map(e => ({ ...e, code: e.char.codePointAt(0) })).filter(e => e.code > 0 && e.code <= 0x10FFFF && e.code !== 0xFFFF).sort((a, b) => a.code - b.code);
+                    const seen = new Set(), glyphs = [];
+                    for (const e of sorted) {
+                        if (seen.has(e.code))
+                            continue;
+                        seen.add(e.code);
+                        glyphs.push(toGlyph(e.char, e.strokes));
+                    }
+                    if (!glyphs.length)
+                        throw new Error('請先儲存至少一個手寫字。');
+                    if (glyphs.length > 8000)
+                        throw new Error('目前每套字型最多支援 8000 字。');
+                    const gl = [{ char: '', contours: [] }, ...glyphs].map(glf);
+                    const glyf = new Writer(), loca = new Writer(), hmtx = new Writer();
+                    let allBounds = { xMin: 32767, yMin: 32767, xMax: -32768, yMax: -32768 };
+                    let maxPoints = 0, maxContours = 0;
+                    for (const g of gl) {
+                        loca.u32(glyf.length);
+                        glyf.bytes(g.bytes);
+                        hmtx.u16(ADVANCE).i16(g.bounds.xMin);
+                        if (g.points) {
+                            allBounds.xMin = Math.min(allBounds.xMin, g.bounds.xMin);
+                            allBounds.yMin = Math.min(allBounds.yMin, g.bounds.yMin);
+                            allBounds.xMax = Math.max(allBounds.xMax, g.bounds.xMax);
+                            allBounds.yMax = Math.max(allBounds.yMax, g.bounds.yMax);
+                        }
+                        maxPoints = Math.max(maxPoints, g.points);
+                        maxContours = Math.max(maxContours, g.contours);
+                    }
+                    loca.u32(glyf.length);
+                    if (allBounds.xMin === 32767)
+                        allBounds = { xMin: 0, yMin: 0, xMax: 0, yMax: 0 };
+                    const head = new Writer();
+                    head.u32(0x00010000).u32(0x00010000).u32(0).u32(0x5F0F3CF5).u16(3).u16(UNITS);
+                    const macTime = Math.floor(Date.now() / 1000) + 2082844800;
+                    head.u32(0).u32(macTime).u32(0).u32(macTime);
+                    head.i16(allBounds.xMin).i16(allBounds.yMin).i16(allBounds.xMax).i16(allBounds.yMax);
+                    head.u16(0).u16(8).i16(2).i16(1).i16(0);
+                    const hhea = new Writer();
+                    hhea.u32(0x00010000).i16(ASCENT).i16(DESCENT).i16(0).u16(ADVANCE);
+                    hhea.i16(Math.min(0, ...gl.map(g => g.bounds.xMin))).i16(Math.min(0, ...gl.map(g => ADVANCE - g.bounds.xMax))).i16(allBounds.xMax);
+                    hhea.i16(1).i16(0).i16(0).zero(8).i16(0).u16(gl.length);
+                    const maxp = new Writer();
+                    maxp.u32(0x00010000).u16(gl.length).u16(maxPoints).u16(maxContours).u16(0).u16(0);
+                    maxp.u16(1).zero(16); // 8 remaining 16-bit maxp fields
+                    const os = new Writer(), cps = sorted.map(e => e.code);
+                    const bmp = cps.filter(c => c <= 0xFFFF);
+                    os.u16(4).i16(1000).u16(400).u16(5).u16(0);
+                    os.i16(650).i16(600).i16(0).i16(75).i16(650).i16(600).i16(0).i16(300);
+                    os.i16(50).i16(200).i16(0).zero(10); // strikeout, family class and panose
+                    os.zero(16).ascii('MMHW').u16(0x0040);
+                    os.u16(bmp.length ? Math.min(...bmp) : 0xFFFF).u16(bmp.length ? Math.max(...bmp) : 0xFFFF);
+                    os.i16(ASCENT).i16(DESCENT).i16(0).u16(880).u16(120);
+                    os.zero(8).i16(500).i16(700).u16(0).u16(32).u16(2);
+                    const post = new Writer();
+                    post.u32(0x00030000).u32(0).i16(-75).i16(50).u32(0).zero(16);
+                    const mapping = sorted.map((g, i) => [g.code, i + 1]);
+                    const tables = new Map([
+                        ['OS/2', os.result()],
+                        ['cmap', buildCmap(mapping)],
+                        ['glyf', glyf.result()],
+                        ['head', head.result()],
+                        ['hhea', hhea.result()],
+                        ['hmtx', hmtx.result()],
+                        ['loca', loca.result()],
+                        ['maxp', maxp.result()],
+                        ['name', makeName(fontName)],
+                        ['post', post.result()]
+                    ]);
+                    const tags = [...tables.keys()].sort();
+                    const n = tables.size, power = 2 ** Math.floor(Math.log2(n));
+                    const out = new Writer();
+                    out.u32(0x00010000).u16(n).u16(16 * power).u16(Math.log2(power)).u16(16 * n - 16 * power);
+                    let offset = 12 + 16 * n, headAt = -1;
+                    for (const tag of tags) {
+                        const data = tables.get(tag);
+                        out.ascii(tag).u32(sum32(data)).u32(offset).u32(data.length);
+                        if (tag === 'head')
+                            headAt = offset;
+                        offset += Math.ceil(data.length / 4) * 4;
+                    }
+                    for (const tag of tags)
+                        out.bytes(tables.get(tag)).pad4();
+                    out.atU32(headAt + 8, (0xB1B0AFBA - sum32(out.result())) >>> 0);
+                    return out.result();
+                }
+                return { outlineStroke, toGlyph, buildTTF };
+            })();
+        </script>
+        <script>
+            (() => {
+                'use strict';
+                const $ = id => document.getElementById(id);
+                const els = {
+                    canvas: $('drawCanvas'),
+                    char: $('charInput'),
+                    font: $('fontName'),
+                    charLabel: $('editingChar'),
+                    saveStatus: $('saveStatus'),
+                    brush: $('brush'),
+                    brushLabel: $('brushLabel'),
+                    undo: $('undoBtn'),
+                    clear: $('clearBtn'),
+                    save: $('saveBtn'),
+                    del: $('deleteBtn'),
+                    count: $('glyphCount'),
+                    gallery: $('gallery'),
+                    previewInput: $('previewInput'),
+                    preview: $('previewPane'),
+                    export: $('exportBtn'),
+                    backup: $('backupBtn'),
+                    restore: $('restoreBtn'),
+                    file: $('restoreFile'),
+                    pngText: $('pngTextInput'),
+                    pngSingle: $('pngSingleBtn'),
+                    pngLine: $('pngLineBtn'),
+                    pngBatch: $('pngBatchBtn'),
+                    pngZip: $('pngZipBtn'),
+                    toast: $('toast')
+                };
+                const ctx = els.canvas.getContext('2d');
+                const STORE_NAME = 'slow-hand-font';
+                let database = null, storageMode = 'memory';
+                let currentChar = '慢', strokes = [], drawing = null, isDirty = false;
+                let glyphs = new Map(), previewFace = null, previewVersion = 0;
+                let toastTimer;
+                function toast(msg) {
+                    els.toast.textContent = msg;
+                    els.toast.classList.add('visible');
+                    clearTimeout(toastTimer);
+                    toastTimer = setTimeout(() => els.toast.classList.remove('visible'), 3400);
+                }
+                function cleanChar(value) {
+                    return Array.from((value || '').normalize('NFC').trim())[0] || '';
+                }
+                function cloneStrokes(st) {
+                    return JSON.parse(JSON.stringify(st));
+                }
+                function fontName() {
+                    return els.font.value.trim() || '慢慢造字';
+                }
+                function normalizeStroke(s) {
+                    const size = Math.max(8, Math.min(40, Number(s?.size) || 22));
+                    const points = Array.isArray(s?.points) ? s.points.slice(0, 1800).map(p => ({ x: Number(p?.x), y: Number(p?.y) })).filter(p => Number.isFinite(p.x) && Number.isFinite(p.y)).map(p => ({ x: Math.max(0, Math.min(600, p.x)), y: Math.max(0, Math.min(600, p.y)) })) : [];
+                    return points.length ? { size, points } : null;
+                }
+                function validGlyph(record) {
+                    if (!record || typeof record.char !== 'string' || cleanChar(record.char) !== record.char || !Array.isArray(record.strokes))
+                        return null;
+                    const strokes = record.strokes.slice(0, 500).map(normalizeStroke).filter(Boolean);
+                    if (!strokes.length)
+                        return null;
+                    return { char: record.char, strokes, updated: record.updated || Date.now() };
+                }
+                function openDB() {
+                    return new Promise((resolve, reject) => {
+                        if (!('indexedDB' in window))
+                            return reject(new Error('IndexedDB 不可用'));
+                        const req = indexedDB.open(STORE_NAME, 1);
+                        req.onupgradeneeded = () => {
+                            if (!req.result.objectStoreNames.contains('glyphs'))
+                                req.result.createObjectStore('glyphs', { keyPath: 'char' });
+                        };
+                        req.onsuccess = () => resolve(req.result);
+                        req.onerror = () => reject(req.error || new Error('字庫開啟失敗'));
+                    });
+                }
+                function dbGetAll() {
+                    return new Promise((resolve, reject) => {
+                        const t = database.transaction('glyphs', 'readonly'), r = t.objectStore('glyphs').getAll();
+                        r.onsuccess = () => resolve(r.result);
+                        r.onerror = () => reject(r.error);
+                    });
+                }
+                function dbSave(glyph) {
+                    return new Promise((resolve, reject) => {
+                        if (storageMode === 'localStorage') {
+                            try {
+                                const m = new Map(glyphs);
+                                m.set(glyph.char, glyph);
+                                localStorage.setItem('slow-hand-font-glyphs', JSON.stringify([...m.values()]));
+                                resolve();
+                            }
+                            catch (e) {
+                                reject(e);
+                            }
+                            return;
+                        }
+                        if (!database)
+                            return resolve();
+                        const t = database.transaction('glyphs', 'readwrite');
+                        t.objectStore('glyphs').put(glyph);
+                        t.oncomplete = () => resolve();
+                        t.onerror = () => reject(t.error);
+                    });
+                }
+                function dbDelete(char) {
+                    return new Promise((resolve, reject) => {
+                        if (storageMode === 'localStorage') {
+                            try {
+                                const m = new Map(glyphs);
+                                m.delete(char);
+                                localStorage.setItem('slow-hand-font-glyphs', JSON.stringify([...m.values()]));
+                                resolve();
+                            }
+                            catch (e) {
+                                reject(e);
+                            }
+                            return;
+                        }
+                        if (!database)
+                            return resolve();
+                        const t = database.transaction('glyphs', 'readwrite');
+                        t.objectStore('glyphs').delete(char);
+                        t.oncomplete = () => resolve();
+                        t.onerror = () => reject(t.error);
+                    });
+                }
+                function grid() {
+                    ctx.fillStyle = '#fff';
+                    ctx.fillRect(0, 0, 600, 600);
+                    ctx.save();
+                    ctx.lineWidth = 1.1;
+                    ctx.strokeStyle = '#e9e3da';
+                    ctx.setLineDash([8, 11]);
+                    ctx.beginPath();
+                    ctx.moveTo(300, 0);
+                    ctx.lineTo(300, 600);
+                    ctx.moveTo(0, 300);
+                    ctx.lineTo(600, 300);
+                    ctx.stroke();
+                    ctx.strokeStyle = '#f0ece5';
+                    ctx.setLineDash([6, 14]);
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(600, 600);
+                    ctx.moveTo(600, 0);
+                    ctx.lineTo(0, 600);
+                    ctx.stroke();
+                    ctx.restore();
+                    ctx.strokeStyle = '#e3e0d8';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(1, 1, 598, 598);
+                }
+                function paintStroke(st) {
+                    if (!st || !st.points.length)
+                        return;
+                    const p = st.points;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.strokeStyle = '#283137';
+                    ctx.fillStyle = '#283137';
+                    ctx.lineWidth = st.size;
+                    if (p.length === 1) {
+                        ctx.beginPath();
+                        ctx.arc(p[0].x, p[0].y, st.size / 2, 0, Math.PI * 2);
+                        ctx.fill();
+                        return;
+                    }
+                    ctx.beginPath();
+                    ctx.moveTo(p[0].x, p[0].y);
+                    for (let i = 1; i < p.length; i++)
+                        ctx.lineTo(p[i].x, p[i].y);
+                    ctx.stroke();
+                }
+                function render() {
+                    if (!ctx)
+                        return;
+                    const scale = els.canvas.width / 600;
+                    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+                    grid();
+                    for (const s of strokes)
+                        paintStroke(s);
+                    if (drawing)
+                        paintStroke(drawing);
+                    updateButtons();
+                }
+                function resize() {
+                    const w = els.canvas.getBoundingClientRect().width;
+                    if (!w)
+                        return;
+                    const ratio = Math.min(2, window.devicePixelRatio || 1);
+                    const dim = Math.round(w * ratio);
+                    if (els.canvas.width !== dim || els.canvas.height !== dim) {
+                        els.canvas.width = dim;
+                        els.canvas.height = dim;
+                    }
+                    render();
+                }
+                function updateButtons() {
+                    const currentHasGlyph = !!getLiveOrSavedGlyph(currentChar, true);
+                    const hasText = charsFromText(els.pngText?.value || '').length > 0;
+                    els.undo.disabled = !strokes.length;
+                    els.clear.disabled = !strokes.length;
+                    els.save.disabled = !strokes.length;
+                    els.del.disabled = !glyphs.has(currentChar);
+                    els.export.disabled = !glyphs.size;
+                    els.backup.disabled = !glyphs.size;
+                    if (els.pngSingle)
+                        els.pngSingle.disabled = !currentHasGlyph;
+                    if (els.pngLine)
+                        els.pngLine.disabled = !hasText;
+                    if (els.pngBatch)
+                        els.pngBatch.disabled = !hasText;
+                    if (els.pngZip)
+                        els.pngZip.disabled = !hasText;
+                    els.saveStatus.textContent = isDirty ? '尚未儲存修改' : glyphs.has(currentChar) ? '這個字已儲存' : '尚未儲存';
+                    els.saveStatus.classList.toggle('warn', isDirty);
+                }
+                function getPoint(e) {
+                    const r = els.canvas.getBoundingClientRect();
+                    return {
+                        x: Math.round(Math.max(0, Math.min(600, (e.clientX - r.left) / r.width * 600)) * 10) / 10,
+                        y: Math.round(Math.max(0, Math.min(600, (e.clientY - r.top) / r.height * 600)) * 10) / 10
+                    };
+                }
+                function pointerStart(e) {
+                    if (drawing || (e.pointerType === 'mouse' && e.button !== 0))
+                        return;
+                    e.preventDefault();
+                    els.canvas.setPointerCapture(e.pointerId);
+                    drawing = { points: [getPoint(e)], size: Number(els.brush.value) };
+                    render();
+                }
+                function pointerMove(e) {
+                    if (!drawing)
+                        return;
+                    e.preventDefault();
+                    const list = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [e];
+                    for (const ev of list) {
+                        const p = getPoint(ev), last = drawing.points.at(-1);
+                        if (Math.hypot(p.x - last.x, p.y - last.y) > 1.1 && drawing.points.length < 1800)
+                            drawing.points.push(p);
+                    }
+                    render();
+                }
+                function pointerEnd(e) {
+                    if (!drawing)
+                        return;
+                    e.preventDefault();
+                    const p = getPoint(e), last = drawing.points.at(-1);
+                    if (Math.hypot(p.x - last.x, p.y - last.y) > 1.1 && drawing.points.length < 1800)
+                        drawing.points.push(p);
+                    strokes.push(drawing);
+                    drawing = null;
+                    isDirty = true;
+                    render();
+                    try {
+                        els.canvas.releasePointerCapture(e.pointerId);
+                    }
+                    catch {
+                    }
+                }
+                async function switchChar(char) {
+                    if (!char) {
+                        els.char.value = currentChar;
+                        toast('請先輸入一個字。');
+                        return;
+                    }
+                    if (char === currentChar) {
+                        els.char.value = currentChar;
+                        return;
+                    }
+                    if (isDirty && !confirm(`「${currentChar}」有尚未儲存的筆畫，確定要切換嗎？`)) {
+                        els.char.value = currentChar;
+                        return;
+                    }
+                    currentChar = char;
+                    els.char.value = char;
+                    els.charLabel.textContent = char;
+                    strokes = glyphs.has(char) ? cloneStrokes(glyphs.get(char).strokes) : [];
+                    isDirty = false;
+                    render();
+                }
+                async function save() {
+                    if (drawing)
+                        return;
+                    if (!strokes.length) {
+                        toast('請先在田字格裡寫字。');
+                        return;
+                    }
+                    const item = { char: currentChar, strokes: cloneStrokes(strokes), updated: Date.now() };
+                    try {
+                        await dbSave(item);
+                    }
+                    catch (e) {
+                        toast('瀏覽器儲存失敗，建議先備份字庫。');
+                        console.error(e);
+                    }
+                    glyphs.set(currentChar, item);
+                    isDirty = false;
+                    renderGallery();
+                    render();
+                    toast(`已儲存「${currentChar}」！`);
+                    await refreshPreview();
+                }
+                async function remove() {
+                    if (!glyphs.has(currentChar))
+                        return;
+                    if (!confirm(`確定要從字庫刪除「${currentChar}」嗎？此操作無法復原。`))
+                        return;
+                    try {
+                        await dbDelete(currentChar);
+                    }
+                    catch (e) {
+                        toast('刪除失敗，請稍後再試。');
+                        console.error(e);
+                        return;
+                    }
+                    glyphs.delete(currentChar);
+                    strokes = [];
+                    isDirty = false;
+                    renderGallery();
+                    render();
+                    await refreshPreview();
+                    toast(`已刪除「${currentChar}」。`);
+                }
+                function thumbnail(g) {
+                    const NS = 'http://www.w3.org/2000/svg';
+                    const svg = document.createElementNS(NS, 'svg');
+                    svg.setAttribute('viewBox', '0 0 600 600');
+                    svg.setAttribute('aria-hidden', 'true');
+                    for (const s of g.strokes) {
+                        if (s.points.length === 1) {
+                            const c = document.createElementNS(NS, 'circle');
+                            c.setAttribute('cx', s.points[0].x);
+                            c.setAttribute('cy', s.points[0].y);
+                            c.setAttribute('r', s.size / 2);
+                            c.setAttribute('fill', '#283137');
+                            svg.append(c);
+                        }
+                        else {
+                            const path = document.createElementNS(NS, 'polyline');
+                            path.setAttribute('points', s.points.map(p => `${p.x},${p.y}`).join(' '));
+                            path.setAttribute('fill', 'none');
+                            path.setAttribute('stroke', '#283137');
+                            path.setAttribute('stroke-width', s.size);
+                            path.setAttribute('stroke-linecap', 'round');
+                            path.setAttribute('stroke-linejoin', 'round');
+                            svg.append(path);
+                        }
+                    }
+                    return svg;
+                }
+                function renderGallery() {
+                    els.gallery.replaceChildren();
+                    els.count.textContent = `${glyphs.size} 個字`;
+                    if (!glyphs.size) {
+                        const wrap = document.createElement('div');
+                        wrap.className = 'empty-gallery';
+                        wrap.innerHTML = '<div class="symbol">✎</div><div>字庫還是空的<br>從第一個字開始吧！</div>';
+                        els.gallery.append(wrap);
+                    }
+                    else {
+                        [...glyphs.values()].sort((a, b) => a.char.codePointAt(0) - b.char.codePointAt(0)).forEach(g => {
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'glyph-btn';
+                            btn.title = `編輯「${g.char}」`;
+                            if (g.char === currentChar)
+                                btn.classList.add('selected');
+                            btn.append(thumbnail(g));
+                            const tag = document.createElement('span');
+                            tag.className = 'tag';
+                            tag.textContent = g.char;
+                            btn.append(tag);
+                            btn.addEventListener('click', () => switchChar(g.char).then(renderGallery));
+                            els.gallery.append(btn);
+                        });
+                    }
+                    updateButtons();
+                }
+                function getLiveOrSavedGlyph(char, allowCurrentUnsaved = true) {
+                    if (!char)
+                        return null;
+                    if (allowCurrentUnsaved && char === currentChar && strokes.length)
+                        return { char, strokes: cloneStrokes(strokes) };
+                    const saved = glyphs.get(char);
+                    return saved ? { char: saved.char, strokes: cloneStrokes(saved.strokes) } : null;
+                }
+                function charsFromText(text) {
+                    return Array.from((text || '').normalize('NFC')).filter(ch => ch.trim().length);
+                }
+                function resolveGlyphSequence(text, allowCurrentUnsaved = true) {
+                    const chars = charsFromText(text), records = [], missing = [];
+                    for (const ch of chars) {
+                        const g = getLiveOrSavedGlyph(ch, allowCurrentUnsaved);
+                        if (g)
+                            records.push(g);
+                        else
+                            missing.push(ch);
+                    }
+                    return { chars, records, missing };
+                }
+                function boundsOf(strokesData) {
+                    let xMin = Infinity, yMin = Infinity, xMax = -Infinity, yMax = -Infinity;
+                    for (const s of strokesData || []) {
+                        const radius = (Number(s.size) || 22) / 2;
+                        for (const p of s.points || []) {
+                            xMin = Math.min(xMin, p.x - radius);
+                            yMin = Math.min(yMin, p.y - radius);
+                            xMax = Math.max(xMax, p.x + radius);
+                            yMax = Math.max(yMax, p.y + radius);
+                        }
+                    }
+                    if (!Number.isFinite(xMin))
+                        return {
+                            xMin: 0,
+                            yMin: 0,
+                            xMax: 600,
+                            yMax: 600,
+                            width: 600,
+                            height: 600
+                        };
+                    return {
+                        xMin,
+                        yMin,
+                        xMax,
+                        yMax,
+                        width: Math.max(1, xMax - xMin),
+                        height: Math.max(1, yMax - yMin)
+                    };
+                }
+                function drawStrokeTo(target, st) {
+                    if (!st || !st.points.length)
+                        return;
+                    const p = st.points;
+                    target.lineCap = 'round';
+                    target.lineJoin = 'round';
+                    target.strokeStyle = '#283137';
+                    target.fillStyle = '#283137';
+                    target.lineWidth = st.size;
+                    if (p.length === 1) {
+                        target.beginPath();
+                        target.arc(p[0].x, p[0].y, st.size / 2, 0, Math.PI * 2);
+                        target.fill();
+                        return;
+                    }
+                    target.beginPath();
+                    target.moveTo(p[0].x, p[0].y);
+                    for (let i = 1; i < p.length; i++)
+                        target.lineTo(p[i].x, p[i].y);
+                    target.stroke();
+                }
+                function renderGlyphInRect(target, strokesData, x, y, w, h, padding = 72) {
+                    const box = boundsOf(strokesData), availW = Math.max(1, w - padding * 2), availH = Math.max(1, h - padding * 2);
+                    const scale = Math.min(availW / box.width, availH / box.height);
+                    const drawW = box.width * scale, drawH = box.height * scale;
+                    const offX = x + (w - drawW) / 2 - box.xMin * scale;
+                    const offY = y + (h - drawH) / 2 - box.yMin * scale;
+                    target.save();
+                    target.translate(offX, offY);
+                    target.scale(scale, scale);
+                    for (const s of strokesData)
+                        drawStrokeTo(target, s);
+                    target.restore();
+                }
+                function makeCanvas(width, height) {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    return canvas;
+                }
+                function canvasToBlob(canvas) {
+                    return new Promise((resolve, reject) => {
+                        if (canvas.toBlob) {
+                            canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG 轉換失敗')), 'image/png');
+                            return;
+                        }
+                        try {
+                            const dataUrl = canvas.toDataURL('image/png');
+                            fetch(dataUrl).then(r => r.blob()).then(resolve, reject);
+                        }
+                        catch (e) {
+                            reject(e);
+                        }
+                    });
+                }
+                async function glyphToPNGBlob(glyph, size = 1024) {
+                    const canvas = makeCanvas(size, size), c = canvas.getContext('2d');
+                    c.clearRect(0, 0, size, size);
+                    renderGlyphInRect(c, glyph.strokes, 0, 0, size, size, 96);
+                    return canvasToBlob(canvas);
+                }
+                async function textToCompositePNGBlob(records) {
+                    const cell = 512, gap = 18, outer = 28, height = cell + outer * 2, width = Math.max(1, outer * 2 + records.length * cell + Math.max(0, records.length - 1) * gap);
+                    const canvas = makeCanvas(width, height), c = canvas.getContext('2d');
+                    c.clearRect(0, 0, width, height);
+                    records.forEach((g, index) => {
+                        const x = outer + index * (cell + gap);
+                        renderGlyphInRect(c, g.strokes, x, outer, cell, cell, 54);
+                    });
+                    return canvasToBlob(canvas);
+                }
+                function downloadBlob(blob, name) {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = name;
+                    a.style.display = 'none';
+                    document.body.append(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 60000);
+                }
+                async function blobToBytes(blob) {
+                    return new Uint8Array(await blob.arrayBuffer());
+                }
+                const CRC_TABLE = (() => {
+                    const table = new Uint32Array(256);
+                    for (let n = 0; n < 256; n++) {
+                        let c = n;
+                        for (let k = 0; k < 8; k++)
+                            c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+                        table[n] = c >>> 0;
+                    }
+                    return table;
+                })();
+                function crc32(bytes) {
+                    let c = 0xFFFFFFFF;
+                    for (const b of bytes)
+                        c = CRC_TABLE[(c ^ b) & 255] ^ (c >>> 8);
+                    return (c ^ 0xFFFFFFFF) >>> 0;
+                }
+                function dosDateTime(d = new Date()) {
+                    const year = Math.max(1980, Math.min(2107, d.getFullYear()));
+                    const date = ((year - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+                    const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (Math.floor(d.getSeconds() / 2));
+                    return { date, time };
+                }
+                function u16(n) {
+                    return [n & 255, (n >>> 8) & 255];
+                }
+                function u32(n) {
+                    return [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
+                }
+                function concatBytes(parts) {
+                    const total = parts.reduce((sum, p) => sum + p.length, 0), out = new Uint8Array(total);
+                    let offset = 0;
+                    for (const p of parts) {
+                        out.set(p, offset);
+                        offset += p.length;
+                    }
+                    return out;
+                }
+                function makeZip(files) {
+                    const encoder = new TextEncoder(), localParts = [], centralParts = [];
+                    let offset = 0;
+                    const stamp = dosDateTime(new Date());
+                    for (const file of files) {
+                        const nameBytes = encoder.encode(file.name), data = file.bytes, crc = crc32(data), localOffset = offset;
+                        const local = Uint8Array.from([
+                            ...u32(0x04034B50),
+                            ...u16(20),
+                            ...u16(0x0800),
+                            ...u16(0),
+                            ...u16(stamp.time),
+                            ...u16(stamp.date),
+                            ...u32(crc),
+                            ...u32(data.length),
+                            ...u32(data.length),
+                            ...u16(nameBytes.length),
+                            ...u16(0),
+                            ...nameBytes
+                        ]);
+                        localParts.push(local, data);
+                        offset += local.length + data.length;
+                        const central = Uint8Array.from([
+                            ...u32(0x02014B50),
+                            ...u16(20),
+                            ...u16(20),
+                            ...u16(0x0800),
+                            ...u16(0),
+                            ...u16(stamp.time),
+                            ...u16(stamp.date),
+                            ...u32(crc),
+                            ...u32(data.length),
+                            ...u32(data.length),
+                            ...u16(nameBytes.length),
+                            ...u16(0),
+                            ...u16(0),
+                            ...u16(0),
+                            ...u16(0),
+                            ...u32(0),
+                            ...u32(localOffset),
+                            ...nameBytes
+                        ]);
+                        centralParts.push(central);
+                    }
+                    const centralBytes = concatBytes(centralParts), locals = concatBytes(localParts), end = Uint8Array.from([
+                        ...u32(0x06054B50),
+                        ...u16(0),
+                        ...u16(0),
+                        ...u16(files.length),
+                        ...u16(files.length),
+                        ...u32(centralBytes.length),
+                        ...u32(locals.length),
+                        ...u16(0)
+                    ]);
+                    return concatBytes([locals, centralBytes, end]);
+                }
+                function ensureUniqueNames(chars) {
+                    const seen = new Map();
+                    return chars.map(ch => {
+                        const count = (seen.get(ch) || 0) + 1;
+                        seen.set(ch, count);
+                        return count === 1 ? `${ch}.png` : `${ch}_${count}.png`;
+                    });
+                }
+                function reportMissing(missing) {
+                    if (!missing.length)
+                        return '';
+                    const uniq = [...new Set(missing)];
+                    return `缺字：${uniq.join('、')}`;
+                }
+                async function exportSinglePNG() {
+                    const glyph = getLiveOrSavedGlyph(currentChar, true);
+                    if (!glyph) {
+                        toast('目前這個字還沒有可輸出的筆畫。');
+                        return;
+                    }
+                    try {
+                        els.pngSingle.disabled = true;
+                        els.pngSingle.textContent = '正在輸出 PNG…';
+                        const blob = await glyphToPNGBlob(glyph, 1024);
+                        downloadBlob(blob, `${filename('')}_${glyph.char}.png`);
+                        toast(`已下載「${glyph.char}」的 PNG。`);
+                    }
+                    catch (e) {
+                        console.error(e);
+                        toast('PNG 輸出失敗：' + e.message);
+                    }
+                    finally {
+                        els.pngSingle.textContent = '↓ 下載目前字 PNG';
+                        updateButtons();
+                    }
+                }
+                async function exportLinePNG() {
+                    const { records, missing } = resolveGlyphSequence(els.pngText.value, true);
+                    if (!records.length) {
+                        toast('請先輸入至少一個已造好的字。');
+                        return;
+                    }
+                    try {
+                        els.pngLine.disabled = true;
+                        els.pngLine.textContent = '正在合成 PNG…';
+                        const blob = await textToCompositePNGBlob(records);
+                        const safeText = charsFromText(els.pngText.value).join('').slice(0, 24) || '文字';
+                        downloadBlob(blob, `${filename('')}_${safeText}.png`);
+                        toast(missing.length ? `合圖已下載，${reportMissing(missing)}` : '文字合圖 PNG 已下載。');
+                    }
+                    catch (e) {
+                        console.error(e);
+                        toast('PNG 輸出失敗：' + e.message);
+                    }
+                    finally {
+                        els.pngLine.textContent = '↓ 下載文字合圖 PNG';
+                        updateButtons();
+                    }
+                }
+                async function exportBatchPNGs() {
+                    const { records, missing } = resolveGlyphSequence(els.pngText.value, true);
+                    if (!records.length) {
+                        toast('請先輸入至少一個已造好的字。');
+                        return;
+                    }
+                    try {
+                        els.pngBatch.disabled = true;
+                        els.pngBatch.textContent = '正在批次輸出…';
+                        const names = ensureUniqueNames(records.map(r => r.char));
+                        for (let i = 0; i < records.length; i++) {
+                            const blob = await glyphToPNGBlob(records[i], 1024);
+                            downloadBlob(blob, `${fontName()}_${names[i]}`);
+                            await new Promise(r => setTimeout(r, 90));
+                        }
+                        toast(missing.length ? `批次 PNG 已開始下載，${reportMissing(missing)}` : `已開始下載 ${records.length} 張單字 PNG。`);
+                    }
+                    catch (e) {
+                        console.error(e);
+                        toast('批次 PNG 失敗：' + e.message);
+                    }
+                    finally {
+                        els.pngBatch.textContent = '↓ 批次下載單字 PNG';
+                        updateButtons();
+                    }
+                }
+                async function exportPNGZip() {
+                    const { records, missing } = resolveGlyphSequence(els.pngText.value, true);
+                    if (!records.length) {
+                        toast('請先輸入至少一個已造好的字。');
+                        return;
+                    }
+                    try {
+                        els.pngZip.disabled = true;
+                        els.pngZip.textContent = '正在製作 ZIP…';
+                        const names = ensureUniqueNames(records.map(r => r.char));
+                        const files = [];
+                        for (let i = 0; i < records.length; i++) {
+                            const blob = await glyphToPNGBlob(records[i], 1024);
+                            files.push({ name: names[i], bytes: await blobToBytes(blob) });
+                        }
+                        const zip = makeZip(files);
+                        download(zip, `${filename('')}_單字PNG.zip`, 'application/zip');
+                        toast(missing.length ? `ZIP 已下載，${reportMissing(missing)}` : `單字 PNG ZIP 已下載（${records.length} 張）。`);
+                    }
+                    catch (e) {
+                        console.error(e);
+                        toast('ZIP 輸出失敗：' + e.message);
+                    }
+                    finally {
+                        els.pngZip.textContent = '↓ 下載單字 PNG ZIP';
+                        updateButtons();
+                    }
+                }
+                function build() {
+                    return FontMaker.buildTTF([...glyphs.values()], fontName());
+                }
+                function filename(ext) {
+                    return fontName().replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 50) || '慢慢造字' + ext;
+                }
+                function download(bytes, name, type) {
+                    const blob = new Blob([bytes], { type }), url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = name;
+                    a.style.display = 'none';
+                    document.body.append(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 60000);
+                }
+                async function exportTTF() {
+                    if (!glyphs.size) {
+                        toast('請先儲存一個字。');
+                        return;
+                    }
+                    try {
+                        els.export.disabled = true;
+                        els.export.textContent = '正在製作 TTF…';
+                        await new Promise(r => setTimeout(r, 20));
+                        const data = build();
+                        download(data, filename() + '.ttf', 'font/ttf');
+                        toast(`字型已輸出（${glyphs.size} 個字）。`);
+                    }
+                    catch (e) {
+                        console.error(e);
+                        toast('TTF 輸出失敗：' + e.message);
+                    }
+                    finally {
+                        els.export.textContent = '↓ 下載 TTF 字型';
+                        updateButtons();
+                    }
+                }
+                async function refreshPreview() {
+                    els.preview.textContent = els.previewInput.value;
+                    if (!glyphs.size) {
+                        els.preview.style.fontFamily = '';
+                        return;
+                    }
+                    const version = ++previewVersion;
+                    try {
+                        const data = build();
+                        const family = 'SlowHandPreview' + version;
+                        const face = new FontFace(family, data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength));
+                        await face.load();
+                        if (version !== previewVersion)
+                            return;
+                        if (previewFace) {
+                            document.fonts.delete(previewFace);
+                        }
+                        document.fonts.add(face);
+                        previewFace = face;
+                        els.preview.style.fontFamily = `"${family}","PingFang TC","Microsoft JhengHei",sans-serif`;
+                    }
+                    catch (e) {
+                        console.warn('預覽字型載入失敗', e);
+                        els.preview.style.fontFamily = '';
+                    }
+                }
+                function saveName() {
+                    try {
+                        localStorage.setItem('slow-hand-font-name', els.font.value);
+                    }
+                    catch {
+                    }
+                }
+                function backup() {
+                    if (!glyphs.size)
+                        return;
+                    const data = {
+                        format: 'slow-hand-font',
+                        version: 1,
+                        fontName: fontName(),
+                        created: new Date().toISOString(),
+                        glyphs: [...glyphs.values()]
+                    };
+                    download(JSON.stringify(data, null, 2), filename() + '.json', 'application/json');
+                    toast('字庫備份已下載。');
+                }
+                async function restore(file) {
+                    if (!file)
+                        return;
+                    try {
+                        const txt = await file.text();
+                        if (txt.length > 35000000)
+                            throw new Error('備份檔過大');
+                        const data = JSON.parse(txt);
+                        if (data.format !== 'slow-hand-font' || !Array.isArray(data.glyphs))
+                            throw new Error('這不是慢慢造字的備份檔');
+                        if (data.glyphs.length > 8000)
+                            throw new Error('備份檔超過 8000 個字');
+                        const items = data.glyphs.map(validGlyph).filter(Boolean);
+                        if (!items.length)
+                            throw new Error('備份檔沒有可還原的字');
+                        if (!confirm(`準備還原 ${items.length} 個字；同名的字會被覆蓋。確定繼續嗎？`))
+                            return;
+                        if (isDirty && !confirm('目前畫布上的修改尚未儲存，仍要還原嗎？'))
+                            return;
+                        for (const item of items) {
+                            await dbSave(item);
+                            glyphs.set(item.char, item);
+                        }
+                        if (typeof data.fontName === 'string') {
+                            els.font.value = data.fontName.slice(0, 40);
+                            saveName();
+                        }
+                        strokes = glyphs.has(currentChar) ? cloneStrokes(glyphs.get(currentChar).strokes) : [];
+                        isDirty = false;
+                        render();
+                        renderGallery();
+                        await refreshPreview();
+                        toast(`成功還原 ${items.length} 個字。`);
+                    }
+                    catch (e) {
+                        console.error(e);
+                        toast('無法還原：' + e.message);
+                    }
+                    finally {
+                        els.file.value = '';
+                    }
+                }
+                async function init() {
+                    try {
+                        const n = localStorage.getItem('slow-hand-font-name');
+                        if (n)
+                            els.font.value = n;
+                    }
+                    catch {
+                    }
+                    try {
+                        database = await openDB();
+                        storageMode = 'indexedDB';
+                        const records = await dbGetAll();
+                        for (const raw of records) {
+                            const g = validGlyph(raw);
+                            if (g)
+                                glyphs.set(g.char, g);
+                        }
+                    }
+                    catch (e) {
+                        console.warn('IndexedDB 不可用，嘗試基本本機儲存', e);
+                        try {
+                            const raw = localStorage.getItem('slow-hand-font-glyphs');
+                            if (raw) {
+                                for (const item of JSON.parse(raw)) {
+                                    const g = validGlyph(item);
+                                    if (g)
+                                        glyphs.set(g.char, g);
+                                }
+                            }
+                            localStorage.setItem('slow-hand-font-storage-check', '1');
+                            storageMode = 'localStorage';
+                            toast('正在使用基本本機儲存；建議定期備份字庫 JSON。');
+                        }
+                        catch (error) {
+                            storageMode = 'memory';
+                            console.warn('本機儲存不可用', error);
+                            toast('這個瀏覽器無法永久儲存字庫，請使用 JSON 備份。');
+                        }
+                    }
+                    strokes = glyphs.has(currentChar) ? cloneStrokes(glyphs.get(currentChar).strokes) : [];
+                    renderGallery();
+                    resize();
+                    await refreshPreview();
+                }
+                els.canvas.addEventListener('pointerdown', pointerStart);
+                els.canvas.addEventListener('pointermove', pointerMove);
+                els.canvas.addEventListener('pointerup', pointerEnd);
+                els.canvas.addEventListener('pointercancel', pointerEnd);
+                window.addEventListener('resize', resize);
+                if ('ResizeObserver' in window)
+                    new ResizeObserver(resize).observe(els.canvas);
+                els.brush.addEventListener('input', () => els.brushLabel.textContent = els.brush.value + ' px');
+                els.undo.addEventListener('click', () => {
+                    if (strokes.length) {
+                        strokes.pop();
+                        isDirty = true;
+                        render();
+                    }
+                });
+                els.clear.addEventListener('click', () => {
+                    if (strokes.length) {
+                        strokes = [];
+                        isDirty = true;
+                        render();
+                    }
+                });
+                els.save.addEventListener('click', save);
+                els.del.addEventListener('click', remove);
+                els.char.addEventListener('change', () => switchChar(cleanChar(els.char.value)).then(renderGallery));
+                els.char.addEventListener('keydown', e => {
+                    if (e.key === 'Enter')
+                        els.char.blur();
+                });
+                els.font.addEventListener('change', () => {
+                    saveName();
+                    refreshPreview();
+                });
+                els.previewInput.addEventListener('input', () => els.preview.textContent = els.previewInput.value);
+                els.pngText.addEventListener('input', updateButtons);
+                els.export.addEventListener('click', exportTTF);
+                els.pngSingle.addEventListener('click', exportSinglePNG);
+                els.pngLine.addEventListener('click', exportLinePNG);
+                els.pngBatch.addEventListener('click', exportBatchPNGs);
+                els.pngZip.addEventListener('click', exportPNGZip);
+                els.backup.addEventListener('click', backup);
+                els.restore.addEventListener('click', () => els.file.click());
+                els.file.addEventListener('change', () => restore(els.file.files[0]));
+                window.addEventListener('beforeunload', e => {
+                    if (isDirty) {
+                        e.preventDefault();
+                        e.returnValue = '';
+                    }
+                });
+                init();
+            })();
+        </script>
+    </body>
+</html>
